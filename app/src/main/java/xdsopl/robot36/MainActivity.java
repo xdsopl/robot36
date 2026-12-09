@@ -159,13 +159,18 @@ public class MainActivity extends AppCompatActivity {
 
 		@Override
 		public void onPeriodicNotification(AudioRecord audioRecord) {
+			// Playback capture stops delivering audio when sharing ends: never wait for it.
+			int mode = recordCapturing ? AudioRecord.READ_NON_BLOCKING : AudioRecord.READ_BLOCKING;
+			int count;
 			if (shortBuffer == null) {
-				audioRecord.read(recordBuffer, 0, recordBuffer.length, AudioRecord.READ_BLOCKING);
+				count = audioRecord.read(recordBuffer, 0, recordBuffer.length, mode);
 			} else {
-				audioRecord.read(shortBuffer, 0, shortBuffer.length, AudioRecord.READ_BLOCKING);
+				count = audioRecord.read(shortBuffer, 0, shortBuffer.length, mode);
 				for (int i = 0; i < shortBuffer.length; ++i)
 					recordBuffer[i] = .000030517578125f * shortBuffer[i];
 			}
+			if (count < recordBuffer.length)
+				return;
 			processAudio();
 		}
 	};
@@ -613,10 +618,11 @@ public class MainActivity extends AppCompatActivity {
 		if (audioRecord != null) {
 			audioRecord.startRecording();
 			if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+				int mode = recordCapturing ? AudioRecord.READ_NON_BLOCKING : AudioRecord.READ_BLOCKING;
 				if (shortBuffer == null)
-					audioRecord.read(recordBuffer, 0, recordBuffer.length, AudioRecord.READ_BLOCKING);
+					audioRecord.read(recordBuffer, 0, recordBuffer.length, mode);
 				else
-					audioRecord.read(shortBuffer, 0, recordBuffer.length, AudioRecord.READ_BLOCKING);
+					audioRecord.read(shortBuffer, 0, recordBuffer.length, mode);
 				setStatus(R.string.listening);
 			} else {
 				setStatus(R.string.audio_recording_error);
