@@ -1,3 +1,4 @@
 * Playback Capture: decode audio played by other apps, such as a web SDR in a browser (Android 10 or later)
 * Audio files: decode WAV, FLAC and MP3 recordings, played back or in Turbo mode
 * Images are saved in the background, so saving no longer interrupts decoding
+* Removed the experimental HF Fax mode
