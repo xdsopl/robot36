@@ -34,6 +34,9 @@
 	<string name="source_camcorder">摄录机</string>
 	<string name="source_voice_recognition">音频识别</string>
 	<string name="source_unprocessed">不处理</string>
+	<string name="source_playback_capture">播放捕获</string>
+	<string name="source_audio_file">音频文件</string>
+	<string name="source_audio_file_turbo">音频文件（极速）</string>
 	<string name="audio_format">音频格式</string>
 	<string name="fixed_point">定点数</string>
 	<string name="floating_point">浮点数</string>
@@ -62,7 +65,7 @@
 麦克风捕获包含SSTV传输的音频。
 </p>
 <p><h5>播放捕获</h5>
-如果您选择“Playback Capture”，应用会在获得您的许可后捕获设备上其他应用播放的音频，以解码SSTV信号。
+如果您选择“播放捕获”，应用会在获得您的许可后捕获设备上其他应用播放的音频，以解码SSTV信号。
 Android每次都会请求此许可，您停止后捕获即结束。
 </p>
 <p><h5>音频文件</h5>
