@@ -23,6 +23,9 @@
 	<string name="source_camcorder">Videokamera</string>
 	<string name="source_voice_recognition">Spracherkennung</string>
 	<string name="source_unprocessed">Unbearbeitet</string>
+	<string name="source_playback_capture">Wiedergabeaufnahme</string>
+	<string name="source_audio_file">Audiodatei</string>
+	<string name="source_audio_file_turbo">Audiodatei (Turbo)</string>
 	<string name="audio_format">Audioformat</string>
 	<string name="fixed_point">Festkomma</string>
 	<string name="floating_point">Gleitkomma</string>
@@ -44,6 +47,17 @@
 	<string name="disable">Deaktivieren</string>
 	<string name="close">Schließen</string>
 	<string name="privacy_policy">Datenschutzerklärung</string>
+	<string name="capture_listening">Internes Audio wird aufgenommen</string>
+	<string name="capture_permission_denied">Audioaufnahme wurde nicht erlaubt</string>
+	<string name="capture_error">Internes Audio kann nicht aufgenommen werden</string>
+	<string name="capture_stop">Audioaufnahme beenden</string>
+	<string name="capture_notification_channel">Interne Audioaufnahme</string>
+	<string name="capture_notification_text">Dekodiert Audio von Apps, die eine Aufnahme erlauben</string>
+	<string name="audio_file_playing">Audiodatei wird abgespielt</string>
+	<string name="audio_file_decoding">Audiodatei wird dekodiert</string>
+	<string name="audio_file_completed">Audiodatei beendet</string>
+	<string name="audio_file_error">Audiodatei kann nicht gelesen oder abgespielt werden</string>
+	<string name="audio_file_lossy_notice">Verlustbehaftete Audiokompression kann Bildrauschen, Farbfehler oder fehlgeschlagene Dekodierung von SSTV-Bildern verursachen. Verwenden Sie besser die originale WAV-Aufnahme.</string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Datenschutzerklärung</h1></p>
 <p><h5>Zugriff auf das Mikrofon</h5>
@@ -51,7 +65,7 @@ Diese App benötigt Zugriff auf das Mikrofon Ihres Geräts, um Slow Scan Televis
 Das Mikrofon erfasst den Ton, der das SSTV-Signal enthält.
 </p>
 <p><h5>Wiedergabeaufnahme</h5>
-Wenn Sie „Playback Capture“ wählen, erfasst die App mit Ihrer Erlaubnis den Ton, den andere Apps auf Ihrem Gerät abspielen, um SSTV-Signale zu dekodieren.
+Wenn Sie „Wiedergabeaufnahme“ wählen, erfasst die App mit Ihrer Erlaubnis den Ton, den andere Apps auf Ihrem Gerät abspielen, um SSTV-Signale zu dekodieren.
 Android fragt jedes Mal nach dieser Erlaubnis, und die Aufnahme endet, sobald Sie sie beenden.
 </p>
 <p><h5>Audiodateien</h5>
