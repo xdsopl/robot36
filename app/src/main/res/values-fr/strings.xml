@@ -23,6 +23,9 @@
 	<string name="source_camcorder">Caméscope</string>
 	<string name="source_voice_recognition">Reconnaissance vocale</string>
 	<string name="source_unprocessed">Non traité</string>
+	<string name="source_playback_capture">Capture de la lecture</string>
+	<string name="source_audio_file">Fichier audio</string>
+	<string name="source_audio_file_turbo">Fichier audio (Turbo)</string>
 	<string name="audio_format">Format audio</string>
 	<string name="fixed_point">Virgule fixe</string>
 	<string name="floating_point">Virgule flottante</string>
@@ -44,6 +47,17 @@
 	<string name="disable">Désactiver</string>
 	<string name="close">Fermer</string>
 	<string name="privacy_policy">Politique de confidentialité</string>
+	<string name="capture_listening">Capture de l\'audio interne</string>
+	<string name="capture_permission_denied">La capture audio n\'a pas été autorisée</string>
+	<string name="capture_error">Impossible de capturer l\'audio interne</string>
+	<string name="capture_stop">Arrêter la capture audio</string>
+	<string name="capture_notification_channel">Capture de l\'audio interne</string>
+	<string name="capture_notification_text">Décodage de l\'audio des applications qui autorisent la capture</string>
+	<string name="audio_file_playing">Lecture du fichier audio</string>
+	<string name="audio_file_decoding">Décodage du fichier audio</string>
+	<string name="audio_file_completed">Fichier audio terminé</string>
+	<string name="audio_file_error">Impossible de lire le fichier audio</string>
+	<string name="audio_file_lossy_notice">La compression audio avec perte peut provoquer du bruit, des erreurs de couleur ou des échecs de décodage des images SSTV. Préférez l\'enregistrement WAV d\'origine.</string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Politique de confidentialité</h1></p>
 <p><h5>Accès au microphone</h5>
@@ -51,7 +65,7 @@ Cette application nécessite l\'accès au microphone de votre appareil pour déc
 Le microphone capture l\'audio contenant la transmission SSTV.
 </p>
 <p><h5>Capture de la lecture</h5>
-Si vous choisissez « Playback Capture », l\'application capture, avec votre autorisation, l\'audio lu par d\'autres applications sur votre appareil afin de décoder les signaux SSTV.
+Si vous choisissez « Capture de la lecture », l\'application capture, avec votre autorisation, l\'audio lu par d\'autres applications sur votre appareil afin de décoder les signaux SSTV.
 Android demande cette autorisation à chaque fois, et la capture prend fin lorsque vous l\'arrêtez.
 </p>
 <p><h5>Fichiers audio</h5>
