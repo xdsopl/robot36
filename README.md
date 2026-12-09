@@ -68,3 +68,7 @@ Explanation of Symbols:
 * [R3]: 2.2 kΩ MIC detect resistor (between MIC and GND)
 * [Line IN], [Line GND]: input from radio/sound card
 * [Ring 2], [Sleeve]: TRRS plug connections to smartphone
+
+## Privacy Policy
+
+See the [privacy policy](https://xdsopl.github.io/robot36/privacy.html).
