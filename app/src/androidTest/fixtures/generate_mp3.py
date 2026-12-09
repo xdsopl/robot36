@@ -1,3 +1,7 @@
+# MP3 test fixture generator
+#
+# Copyright 2026 Exley Rowan <Exera1103@163.com>
+
 import math
 import struct
 from pathlib import Path

@@ -1,3 +1,9 @@
+/*
+Decoder end of input tests
+
+Copyright 2026 Exley Rowan <Exera1103@163.com>
+*/
+
 package xdsopl.robot36;
 
 import org.junit.Test;

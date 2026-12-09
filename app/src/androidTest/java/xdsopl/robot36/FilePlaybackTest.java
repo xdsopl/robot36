@@ -1,3 +1,9 @@
+/*
+File playback tests
+
+Copyright 2026 Exley Rowan <Exera1103@163.com>
+*/
+
 package xdsopl.robot36;
 
 import android.app.Activity;

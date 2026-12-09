@@ -1,3 +1,9 @@
+/*
+MP3 and FLAC file reader
+
+Copyright 2026 Exley Rowan <Exera1103@163.com>
+*/
+
 package xdsopl.robot36;
 
 import android.content.Context;

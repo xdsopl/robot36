@@ -1,3 +1,9 @@
+/*
+Audio file type detection
+
+Copyright 2026 Exley Rowan <Exera1103@163.com>
+*/
+
 package xdsopl.robot36;
 
 import android.content.Context;

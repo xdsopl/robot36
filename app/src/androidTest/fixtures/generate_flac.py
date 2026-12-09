@@ -1,3 +1,7 @@
+# FLAC test fixture generator
+#
+# Copyright 2026 Exley Rowan <Exera1103@163.com>
+
 """Generate synthetic FLAC fixtures with soundfile 0.13.1 and NumPy.
 
 No recordings are used. The reader tests reproduce the integer samples to
