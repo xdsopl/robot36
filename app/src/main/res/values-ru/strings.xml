@@ -23,6 +23,9 @@
 	<string name="source_camcorder">Камера</string>
 	<string name="source_voice_recognition">Распознавание голоса</string>
 	<string name="source_unprocessed">Необработанный</string>
+	<string name="source_playback_capture">Захват воспроизведения</string>
+	<string name="source_audio_file">Аудиофайл</string>
+	<string name="source_audio_file_turbo">Аудиофайл (Turbo)</string>
 	<string name="audio_format">Аудио формат</string>
 	<string name="fixed_point">Фиксированная точка</string>
 	<string name="floating_point">Плавающая точка</string>
@@ -44,6 +47,17 @@
 	<string name="disable">Выключить</string>
 	<string name="close">Закрыть</string>
 	<string name="privacy_policy">Политика приватности</string>
+	<string name="capture_listening">Захват внутреннего аудио</string>
+	<string name="capture_permission_denied">Захват аудио не разрешён</string>
+	<string name="capture_error">Не удаётся захватить внутреннее аудио</string>
+	<string name="capture_stop">Остановить захват аудио</string>
+	<string name="capture_notification_channel">Захват внутреннего аудио</string>
+	<string name="capture_notification_text">Декодирование аудио из приложений, разрешающих захват</string>
+	<string name="audio_file_playing">Воспроизведение аудиофайла</string>
+	<string name="audio_file_decoding">Декодирование аудиофайла</string>
+	<string name="audio_file_completed">Аудиофайл завершён</string>
+	<string name="audio_file_error">Не удаётся прочитать или воспроизвести аудиофайл</string>
+	<string name="audio_file_lossy_notice">Сжатие аудио с потерями может вызывать шум, искажение цветов или сбои декодирования изображений SSTV. Лучше использовать исходную запись WAV.</string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Политика приватности</h1></p>
 <p><h5>Доступ к микрофону</h5>
@@ -51,7 +65,7 @@
 Микрофон записывает аудио, содержащее передачу SSTV.
 </p>
 <p><h5>Захват воспроизведения</h5>
-Если вы выберете «Playback Capture», приложение с вашего разрешения захватывает звук, воспроизводимый другими приложениями на устройстве, для декодирования сигналов SSTV.
+Если вы выберете «Захват воспроизведения», приложение с вашего разрешения захватывает звук, воспроизводимый другими приложениями на устройстве, для декодирования сигналов SSTV.
 Android каждый раз запрашивает это разрешение, а захват прекращается, когда вы его останавливаете.
 </p>
 <p><h5>Аудиофайлы</h5>
