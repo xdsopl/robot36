@@ -164,6 +164,8 @@ public class MainActivity extends AppCompatActivity {
 
 		@Override
 		public void onPeriodicNotification(AudioRecord audioRecord) {
+			if (audioRecord != MainActivity.this.audioRecord)
+				return;
 			// Playback capture stops delivering audio when sharing ends: never wait for it.
 			int mode = recordCapturing ? AudioRecord.READ_NON_BLOCKING : AudioRecord.READ_BLOCKING;
 			int count;
@@ -337,9 +339,7 @@ public class MainActivity extends AppCompatActivity {
 			boolean formatChanged = audioRecord.getAudioFormat() != audioFormat;
 			if (!rateChanged && !channelChanged && !sourceChanged && !formatChanged)
 				return;
-			stopListening();
-			audioRecord.release();
-			audioRecord = null;
+			releaseAudioRecord();
 		}
 		int channelConfig = AudioFormat.CHANNEL_IN_MONO;
 		int channelCount = 1;
@@ -464,11 +464,8 @@ public class MainActivity extends AppCompatActivity {
 		audioTrack = track;
 		if (playbackCapture)
 			stopCapture();
-		if (audioRecord != null) {
-			stopListening();
-			audioRecord.release();
-			audioRecord = null;
-		}
+		if (audioRecord != null)
+			releaseAudioRecord();
 		// A mono file has no channels to select, stereo files are mixed down by default.
 		channelSelect = channels == 1 ? 0 : recordChannel == 0 ? 3 : recordChannel;
 		recordBuffer = new float[frameCount * channels];
@@ -637,6 +634,19 @@ public class MainActivity extends AppCompatActivity {
 			} else {
 				setStatus(R.string.audio_recording_error);
 			}
+		}
+	}
+
+	private void releaseAudioRecord() {
+		AudioRecord record = audioRecord;
+		audioRecord = null;
+		if (recordCapturing) {
+			// Once sharing has ended, Android keeps retrying to restore a capture record
+			// while holding its lock, so stopping it can block for many seconds.
+			new Thread(record::release, "ReleaseCaptureRecord").start();
+		} else {
+			record.stop();
+			record.release();
 		}
 	}
 
