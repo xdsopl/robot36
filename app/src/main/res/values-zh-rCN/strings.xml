@@ -82,7 +82,6 @@ Android每次都会请求此许可，您停止后捕获即结束。
 <p>请阅读本页面底部的免责声明</p>
 <p><h5>描述</h5>从音频解码慢扫描电视图像</p>
 <p><h5>实现</h5><a href="https://github.com/xdsopl/robot36">Robot36 GitHub</a><br />BSD Zero Clause 许可证</p>
-<p><h5>免责声明</h5>请注意，本应用程序仅用于个人用途。任何商业用途需谨慎考虑。</p>
 <p><h5>模式规范</h5><a href="http://www.barberdsp.com/downloads/Dayton%%20Paper.pdf">Dayton Paper</a><br />作者：JL Barber - 2000年</p>
 <p><h5>免责声明</h5>%2$s</p>
 ]]></string>
