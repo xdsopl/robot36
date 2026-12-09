@@ -23,6 +23,9 @@
 	<string name="source_camcorder">Grabadora</string>
 	<string name="source_voice_recognition">Reconocimiento de voz</string>
 	<string name="source_unprocessed">Sin procesar</string>
+	<string name="source_playback_capture">Captura de reproducción</string>
+	<string name="source_audio_file">Archivo de audio</string>
+	<string name="source_audio_file_turbo">Archivo de audio (Turbo)</string>
 	<string name="audio_format">Formato de audio</string>
 	<string name="fixed_point">Punto Fijo</string>
 	<string name="floating_point">Punto Flotante</string>
@@ -44,6 +47,17 @@
 	<string name="disable">Deshabilitar</string>
 	<string name="close">Cerrar</string>
 	<string name="privacy_policy">Política de privacidad</string>
+	<string name="capture_listening">Capturando audio interno</string>
+	<string name="capture_permission_denied">No se autorizó la captura de audio</string>
+	<string name="capture_error">No se puede capturar el audio interno</string>
+	<string name="capture_stop">Detener captura de audio</string>
+	<string name="capture_notification_channel">Captura de audio interno</string>
+	<string name="capture_notification_text">Decodificando audio de aplicaciones que permiten la captura</string>
+	<string name="audio_file_playing">Reproduciendo archivo de audio</string>
+	<string name="audio_file_decoding">Decodificando archivo de audio</string>
+	<string name="audio_file_completed">Archivo de audio terminado</string>
+	<string name="audio_file_error">No se puede leer ni reproducir el archivo de audio</string>
+	<string name="audio_file_lossy_notice">La compresión de audio con pérdida puede causar ruido, errores de color o fallas de decodificación en las imágenes SSTV. Es preferible usar la grabación WAV original.</string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Política de privacidad</h1></p>
 <p><h5>Acceso al micrófono</h5>
@@ -51,7 +65,7 @@ Esta aplicación requiere acceso al micrófono de su dispositivo para decodifica
 El micrófono captura el audio que contiene la transmisión SSTV.
 </p>
 <p><h5>Captura de reproducción</h5>
-Si elige "Playback Capture", la aplicación captura, con su permiso, el audio que reproducen otras aplicaciones en su dispositivo para decodificar señales SSTV.
+Si elige "Captura de reproducción", la aplicación captura, con su permiso, el audio que reproducen otras aplicaciones en su dispositivo para decodificar señales SSTV.
 Android solicita este permiso cada vez, y la captura termina cuando usted la detiene.
 </p>
 <p><h5>Archivos de audio</h5>
