@@ -1,6 +1,10 @@
 
 # Robot36 - SSTV Image Decoder
 
+## Playback Capture
+
+On Android 10 or later, choose **Playback Capture** under Audio Source to decode audio played by other apps, for example a web SDR in a browser. Android asks for permission each time, and some apps do not allow their audio to be captured. Decoding continues in the background until another audio source is chosen or capture is stopped from its notification.
+
 ## Audio Line-Level to Microphone-Level Converter
 Decoding SSTV signals is more reliable with a clean input. Using a direct cable connection instead of acoustic coupling avoids echo, distortion, and environmental noise.
 

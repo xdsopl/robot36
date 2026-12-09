@@ -181,6 +181,9 @@
 								<item
 									android:id="@+id/action_set_source_unprocessed"
 									android:title="@string/source_unprocessed" />
+								<item
+									android:id="@+id/action_set_source_playback_capture"
+									android:title="@string/source_playback_capture" />
 							</group>
 						</menu>
 					</item>

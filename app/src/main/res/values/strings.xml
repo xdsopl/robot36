@@ -61,6 +61,7 @@
 	<string name="source_camcorder">Camcorder</string>
 	<string name="source_voice_recognition">Voice Recognition</string>
 	<string name="source_unprocessed">Unprocessed</string>
+	<string name="source_playback_capture">Playback Capture</string>
 	<string name="audio_format">Audio Format</string>
 	<string name="fixed_point">Fixed Point</string>
 	<string name="floating_point">Floating Point</string>
@@ -82,7 +83,6 @@
 	<string name="disable">Disable</string>
 	<string name="close">Close</string>
 	<string name="privacy_policy">Privacy Policy</string>
-	<string name="playback_capture" translatable="false">Playback Capture</string>
 	<string name="capture_listening">Capturing internal audio</string>
 	<string name="capture_permission_denied">Audio capture was not authorized</string>
 	<string name="capture_error">Cannot capture internal audio</string>

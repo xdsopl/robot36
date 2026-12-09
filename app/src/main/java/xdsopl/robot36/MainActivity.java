@@ -7,22 +7,29 @@ Copyright 2024 Ahmet Inan <xdsopl@gmail.com>
 package xdsopl.robot36;
 
 import android.Manifest;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.media.AudioAttributes;
 import android.media.AudioFormat;
+import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.text.Html;
@@ -37,8 +44,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -77,6 +87,8 @@ public class MainActivity extends AppCompatActivity {
 	private short[] shortBuffer;
 	private float[] recordBuffer;
 	private AudioRecord audioRecord;
+	private MediaProjection projection;
+	private ServiceConnection captureConnection;
 	private Decoder decoder;
 	private Menu menu;
 	private String currentMode;
@@ -91,6 +103,8 @@ public class MainActivity extends AppCompatActivity {
 	private int tintColor;
 	private boolean autoSave;
 	private boolean showSpectrogram;
+	private boolean playbackCapture;
+	private boolean recordCapturing;
 	private final int binWidthHz = 10;
 	private final int[] freqMarkers = { 1100, 1300, 1500, 2300 };
 
@@ -293,7 +307,7 @@ public class MainActivity extends AppCompatActivity {
 		if (audioRecord != null) {
 			rateChanged = audioRecord.getSampleRate() != recordRate;
 			boolean channelChanged = audioRecord.getChannelCount() != (recordChannel == 0 ? 1 : 2);
-			boolean sourceChanged = audioRecord.getAudioSource() != audioSource;
+			boolean sourceChanged = audioRecord.getAudioSource() != audioSource || recordCapturing != playbackCapture;
 			boolean formatChanged = audioRecord.getAudioFormat() != audioFormat;
 			if (!rateChanged && !channelChanged && !sourceChanged && !formatChanged)
 				return;
@@ -316,7 +330,11 @@ public class MainActivity extends AppCompatActivity {
 		recordBuffer = new float[bufferCount];
 		shortBuffer = audioFormat == AudioFormat.ENCODING_PCM_FLOAT ? null : new short[bufferCount];
 		try {
-			audioRecord = new AudioRecord(audioSource, recordRate, channelConfig, audioFormat, bufferSize);
+			if (playbackCapture && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+				audioRecord = createCaptureRecord(channelConfig, bufferSize);
+			else
+				audioRecord = new AudioRecord(audioSource, recordRate, channelConfig, audioFormat, bufferSize);
+			recordCapturing = playbackCapture;
 			if (audioRecord.getState() == AudioRecord.STATE_INITIALIZED) {
 				audioRecord.setRecordPositionUpdateListener(recordListener);
 				audioRecord.setPositionNotificationPeriod(frameCount);
@@ -331,11 +349,91 @@ public class MainActivity extends AppCompatActivity {
 				audioRecord = null;
 				setStatus(R.string.audio_init_failed);
 			}
-		} catch (IllegalArgumentException e) {
+		} catch (IllegalArgumentException | UnsupportedOperationException e) {
 			setStatus(R.string.audio_setup_failed);
 		} catch (SecurityException e) {
 			setStatus(R.string.audio_permission_denied);
 		}
+	}
+
+	@RequiresApi(api = Build.VERSION_CODES.Q)
+	private AudioRecord createCaptureRecord(int channelConfig, int bufferSize) {
+		AudioPlaybackCaptureConfiguration config = new AudioPlaybackCaptureConfiguration.Builder(projection)
+				.addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+				.addMatchingUsage(AudioAttributes.USAGE_GAME)
+				.addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+				.build();
+		AudioFormat format = new AudioFormat.Builder()
+				.setSampleRate(recordRate)
+				.setChannelMask(channelConfig)
+				.setEncoding(audioFormat)
+				.build();
+		return new AudioRecord.Builder()
+				.setAudioFormat(format)
+				.setBufferSizeInBytes(bufferSize)
+				.setAudioPlaybackCaptureConfig(config)
+				.build();
+	}
+
+	private final ActivityResultLauncher<Intent> capturePermission = registerForActivityResult(
+			new ActivityResultContracts.StartActivityForResult(), result -> {
+				if (result.getResultCode() == RESULT_OK && result.getData() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+					startCapture(result.getResultCode(), result.getData());
+				else
+					setStatus(R.string.capture_permission_denied);
+			});
+
+	private void requestPlaybackCapture() {
+		if (playbackCapture || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
+			return;
+		MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
+		capturePermission.launch(manager.createScreenCaptureIntent());
+	}
+
+	@RequiresApi(api = Build.VERSION_CODES.Q)
+	private void startCapture(int resultCode, Intent data) {
+		captureConnection = new ServiceConnection() {
+			@Override
+			public void onServiceConnected(ComponentName name, IBinder binder) {
+				if (captureConnection != this)
+					return;
+				try {
+					AudioCaptureService service = ((AudioCaptureService.LocalBinder) binder).getService();
+					projection = service.startCapture(resultCode, data, MainActivity.this::stopCapture);
+				} catch (RuntimeException e) {
+					stopCapture();
+					setStatus(R.string.capture_error);
+					return;
+				}
+				playbackCapture = true;
+				updateAudioSourceMenu();
+				initAudioRecord();
+			}
+
+			@Override
+			public void onServiceDisconnected(ComponentName name) {
+				if (captureConnection == this)
+					stopCapture();
+			}
+		};
+		if (!bindService(new Intent(this, AudioCaptureService.class), captureConnection, Context.BIND_AUTO_CREATE)) {
+			unbindService(captureConnection);
+			captureConnection = null;
+			setStatus(R.string.capture_error);
+		}
+	}
+
+	private void stopCapture() {
+		ServiceConnection connection = captureConnection;
+		captureConnection = null;
+		if (connection != null)
+			unbindService(connection);
+		if (playbackCapture) {
+			playbackCapture = false;
+			updateAudioSourceMenu();
+			initAudioRecord();
+		}
+		projection = null;
 	}
 
 	private void startListening() {
@@ -375,11 +473,15 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void setAudioSource(int newAudioSource) {
-		if (audioSource == newAudioSource)
+		if (audioSource == newAudioSource && !playbackCapture)
 			return;
 		audioSource = newAudioSource;
-		updateAudioSourceMenu();
-		initAudioRecord();
+		if (playbackCapture) {
+			stopCapture();
+		} else {
+			updateAudioSourceMenu();
+			initAudioRecord();
+		}
 	}
 
 	private void setAudioFormat(int newAudioFormat) {
@@ -459,6 +561,10 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void updateAudioSourceMenu() {
+		if (playbackCapture) {
+			menu.findItem(R.id.action_set_source_playback_capture).setChecked(true);
+			return;
+		}
 		switch (audioSource) {
 			case MediaRecorder.AudioSource.DEFAULT:
 				menu.findItem(R.id.action_set_source_default).setChecked(true);
@@ -592,6 +698,7 @@ public class MainActivity extends AppCompatActivity {
 	public boolean onCreateOptionsMenu(Menu menu) {
 		getMenuInflater().inflate(R.menu.menu_main, menu);
 		this.menu = menu;
+		menu.findItem(R.id.action_set_source_playback_capture).setVisible(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
 		updateRecordRateMenu();
 		updateRecordChannelMenu();
 		updateAudioSourceMenu();
@@ -742,6 +849,10 @@ public class MainActivity extends AppCompatActivity {
 		}
 		if (id == R.id.action_set_source_unprocessed) {
 			setAudioSource(MediaRecorder.AudioSource.UNPROCESSED);
+			return true;
+		}
+		if (id == R.id.action_set_source_playback_capture) {
+			requestPlaybackCapture();
 			return true;
 		}
 		if (id == R.id.action_set_floating_point) {
@@ -1003,8 +1114,18 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onPause() {
-		stopListening();
+		// Playback capture keeps decoding while other apps are in the foreground.
+		if (!playbackCapture)
+			stopListening();
 		storeSettings();
 		super.onPause();
+	}
+
+	@Override
+	protected void onDestroy() {
+		if (captureConnection != null)
+			unbindService(captureConnection);
+		captureConnection = null;
+		super.onDestroy();
 	}
 }
