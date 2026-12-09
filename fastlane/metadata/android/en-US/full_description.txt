@@ -10,4 +10,10 @@ Old B/W or unsupported modes can be viewed in "Raw" mode.
 
 On detection of the calibration header of a supported mode, the resulting image will be automatically saved to the "Pictures" directory and can be seen in the Image gallery.
 
-With version 2, running the decoder in the background will not be supported anymore.
+Audio can come from:
+
+<ul><li>Microphone input, for example from a radio through a cable</li>
+<li>Playback Capture: audio played by other apps, such as a web SDR in a browser (Android 10 or later)</li>
+<li>Audio files: WAV, FLAC and MP3 recordings, played back or decoded in Turbo mode as fast as the device allows</li></ul>
+
+Microphone decoding stops while the app is in the background. Playback Capture keeps decoding until it is stopped.
