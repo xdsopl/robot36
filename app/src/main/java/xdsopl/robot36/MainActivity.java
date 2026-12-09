@@ -112,6 +112,7 @@ public class MainActivity extends AppCompatActivity {
 	private boolean playbackCapture;
 	private boolean recordCapturing;
 	private long fileFramesQueued;
+	private boolean turboRequested;
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final int binWidthHz = 10;
 	private final int[] freqMarkers = { 1100, 1300, 1500, 2300 };
@@ -388,6 +389,18 @@ public class MainActivity extends AppCompatActivity {
 		}
 	};
 
+	// Decodes without playback, giving the UI a chance to update between steps.
+	private final Runnable turboStep = new Runnable() {
+		@Override
+		public void run() {
+			long deadline = System.nanoTime() + 20_000_000L;
+			while (System.nanoTime() < deadline)
+				if (!playAudioFileBlock())
+					return;
+			handler.post(this);
+		}
+	};
+
 	private void openAudioFile(Uri uri) {
 		if (uri == null)
 			return;
@@ -401,34 +414,36 @@ public class MainActivity extends AppCompatActivity {
 			showToast(R.string.audio_file_error);
 			return;
 		}
-		startAudioFile(reader);
+		startAudioFile(reader, turboRequested);
 	}
 
-	private void startAudioFile(PcmFileReader reader) {
+	private void startAudioFile(PcmFileReader reader, boolean turbo) {
 		int rate = reader.getSampleRate();
 		int channels = reader.getChannels();
 		int frameCount = rate / 50;
 		int mask = channels == 1 ? AudioFormat.CHANNEL_OUT_MONO : AudioFormat.CHANNEL_OUT_STEREO;
 		int bufferSize = Math.max(8 * frameCount * channels * 4, AudioTrack.getMinBufferSize(rate, mask, AudioFormat.ENCODING_PCM_FLOAT));
-		AudioTrack track;
-		try {
-			track = new AudioTrack.Builder()
-					.setAudioAttributes(new AudioAttributes.Builder()
-							.setUsage(AudioAttributes.USAGE_MEDIA)
-							.setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-							.build())
-					.setAudioFormat(new AudioFormat.Builder()
-							.setSampleRate(rate)
-							.setChannelMask(mask)
-							.setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-							.build())
-					.setTransferMode(AudioTrack.MODE_STREAM)
-					.setBufferSizeInBytes(bufferSize)
-					.build();
-		} catch (IllegalArgumentException | UnsupportedOperationException e) {
-			closeReader(reader);
-			showToast(R.string.audio_file_error);
-			return;
+		AudioTrack track = null;
+		if (!turbo) {
+			try {
+				track = new AudioTrack.Builder()
+						.setAudioAttributes(new AudioAttributes.Builder()
+								.setUsage(AudioAttributes.USAGE_MEDIA)
+								.setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+								.build())
+						.setAudioFormat(new AudioFormat.Builder()
+								.setSampleRate(rate)
+								.setChannelMask(mask)
+								.setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+								.build())
+						.setTransferMode(AudioTrack.MODE_STREAM)
+						.setBufferSizeInBytes(bufferSize)
+						.build();
+			} catch (IllegalArgumentException | UnsupportedOperationException e) {
+				closeReader(reader);
+				showToast(R.string.audio_file_error);
+				return;
+			}
 		}
 		closeAudioFile();
 		fileReader = reader;
@@ -447,6 +462,11 @@ public class MainActivity extends AppCompatActivity {
 		decoder.setMode(currentMode);
 		stft = new ShortTimeFourierTransform(rate / binWidthHz, 3);
 		updateAudioSourceMenu();
+		if (turbo) {
+			setStatus(R.string.audio_file_decoding);
+			handler.post(turboStep);
+			return;
+		}
 		setStatus(R.string.audio_file_playing);
 		fileFramesQueued = 0;
 		track.play();
@@ -474,8 +494,10 @@ public class MainActivity extends AppCompatActivity {
 		}
 		Arrays.fill(recordBuffer, frames * fileReader.getChannels(), recordBuffer.length, 0);
 		// Write before decoding, as the decoder modifies the buffer.
-		audioTrack.write(recordBuffer, 0, recordBuffer.length, AudioTrack.WRITE_NON_BLOCKING);
-		fileFramesQueued += recordBuffer.length / fileReader.getChannels();
+		if (audioTrack != null) {
+			audioTrack.write(recordBuffer, 0, recordBuffer.length, AudioTrack.WRITE_NON_BLOCKING);
+			fileFramesQueued += recordBuffer.length / fileReader.getChannels();
+		}
 		processAudio();
 		return true;
 	}
@@ -489,6 +511,7 @@ public class MainActivity extends AppCompatActivity {
 
 	private void closeAudioFile() {
 		handler.removeCallbacks(playStep);
+		handler.removeCallbacks(turboStep);
 		if (audioTrack != null) {
 			audioTrack.release();
 			audioTrack = null;
@@ -713,7 +736,7 @@ public class MainActivity extends AppCompatActivity {
 
 	private void updateAudioSourceMenu() {
 		if (fileReader != null) {
-			menu.findItem(R.id.action_set_source_audio_file).setChecked(true);
+			menu.findItem(audioTrack == null ? R.id.action_set_source_audio_file_turbo : R.id.action_set_source_audio_file).setChecked(true);
 			return;
 		}
 		if (playbackCapture) {
@@ -1010,7 +1033,8 @@ public class MainActivity extends AppCompatActivity {
 			requestPlaybackCapture();
 			return true;
 		}
-		if (id == R.id.action_set_source_audio_file) {
+		if (id == R.id.action_set_source_audio_file || id == R.id.action_set_source_audio_file_turbo) {
+			turboRequested = id == R.id.action_set_source_audio_file_turbo;
 			filePicker.launch(new String[] {"audio/*", "application/octet-stream"});
 			return true;
 		}

@@ -63,6 +63,7 @@
 	<string name="source_unprocessed">Unprocessed</string>
 	<string name="source_playback_capture">Playback Capture</string>
 	<string name="source_audio_file">Audio File</string>
+	<string name="source_audio_file_turbo">Audio File (Turbo)</string>
 	<string name="audio_format">Audio Format</string>
 	<string name="fixed_point">Fixed Point</string>
 	<string name="floating_point">Floating Point</string>

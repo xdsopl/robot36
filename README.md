@@ -5,6 +5,8 @@
 
 Choose **Audio File** under Audio Source to decode a recording. WAV (8/16/24/32-bit integer or 32/64-bit float), FLAC and MP3 files are supported, mono or stereo at 8–192 kHz. The file plays at normal speed so you can hear it, and decoding uses the file's own sample rate. Stereo files are mixed down unless another channel is selected. When the file ends, the decoder completes the last image and listening resumes with the selected microphone source.
 
+**Audio File (Turbo)** decodes the file as fast as the device allows, without playing it.
+
 Prefer WAV or FLAC: MP3 is lossy and can cause noise, color errors or failed decoding.
 
 ## Playback Capture

@@ -187,6 +187,9 @@
 								<item
 									android:id="@+id/action_set_source_audio_file"
 									android:title="@string/source_audio_file" />
+								<item
+									android:id="@+id/action_set_source_audio_file_turbo"
+									android:title="@string/source_audio_file_turbo" />
 							</group>
 						</menu>
 					</item>
