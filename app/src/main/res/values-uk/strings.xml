@@ -23,6 +23,9 @@
 	<string name="source_camcorder">Камера</string>
 	<string name="source_voice_recognition">Розпізнавання голосу</string>
 	<string name="source_unprocessed">Необроблений</string>
+	<string name="source_playback_capture">Захоплення відтворення</string>
+	<string name="source_audio_file">Аудіофайл</string>
+	<string name="source_audio_file_turbo">Аудіофайл (Turbo)</string>
 	<string name="audio_format">Формат аудіо</string>
 	<string name="fixed_point">Фіксована точка</string>
 	<string name="floating_point">Плаваюча точка</string>
@@ -44,6 +47,17 @@
 	<string name="disable">Вимкнути</string>
 	<string name="close">Закрити</string>
 	<string name="privacy_policy">Політика приватності</string>
+	<string name="capture_listening">Захоплення внутрішнього аудіо</string>
+	<string name="capture_permission_denied">Захоплення аудіо не дозволено</string>
+	<string name="capture_error">Не вдається захопити внутрішнє аудіо</string>
+	<string name="capture_stop">Зупинити захоплення аудіо</string>
+	<string name="capture_notification_channel">Захоплення внутрішнього аудіо</string>
+	<string name="capture_notification_text">Декодування аудіо з програм, що дозволяють захоплення</string>
+	<string name="audio_file_playing">Відтворення аудіофайлу</string>
+	<string name="audio_file_decoding">Декодування аудіофайлу</string>
+	<string name="audio_file_completed">Аудіофайл завершено</string>
+	<string name="audio_file_error">Не вдається прочитати або відтворити аудіофайл</string>
+	<string name="audio_file_lossy_notice">Стиснення аудіо із втратами може спричиняти шум, спотворення кольорів або збої декодування зображень SSTV. Краще використовувати оригінальний запис WAV.</string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Політика приватності</h1></p>
 <p><h5>Доступ до мікрофону</h5>
@@ -51,7 +65,7 @@
 Мікрофон записує аудіо, що містить передачу SSTV.
 </p>
 <p><h5>Захоплення відтворення</h5>
-Якщо ви оберете «Playback Capture», програма з вашого дозволу захоплює звук, який відтворюють інші програми на пристрої, для декодування сигналів SSTV.
+Якщо ви оберете «Захоплення відтворення», програма з вашого дозволу захоплює звук, який відтворюють інші програми на пристрої, для декодування сигналів SSTV.
 Android щоразу запитує цей дозвіл, а захоплення припиняється, коли ви його зупиняєте.
 </p>
 <p><h5>Аудіофайли</h5>
