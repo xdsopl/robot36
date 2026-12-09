@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: "en-US" }}">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+{% seo %}
+    <link rel="icon" type="image/png" href="{{ '/images/logo.png' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/css/style.css?v=' | append: site.github.build_revision | relative_url }}">
+    <style>
+      .banner { background: url("{{ '/images/background.png' | relative_url }}") center / cover; }
+      .banner a { display: flex; align-items: center; gap: 16px; padding: 48px 16px; color: #000; text-decoration: none; }
+      .banner img { width: 96px; height: 96px; }
+      .banner span { font-size: 2em; font-weight: 600; background: rgba(255, 255, 255, 0.85); padding: 4px 12px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <header class="banner">
+      <a class="container-lg" href="https://github.com/xdsopl/robot36">
+        <img src="{{ '/images/logo.png' | relative_url }}" alt="Robot36 logo">
+        <span>Robot36 - SSTV Image Decoder</span>
+      </a>
+    </header>
+    <div class="container-lg px-3 my-5 markdown-body">
+      {{ content }}
+    </div>
+  </body>
+</html>
