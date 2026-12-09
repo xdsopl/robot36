@@ -46,8 +46,9 @@
 	<string name="privacy_policy">Política de privacidad</string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Política de privacidad</h1></p>
-<p><h5>Acceso a micrófono</h5>
-Esta aplicación requiere acceso al microfono de su dispositivo para decodificar señales (SSTV) o el micrófono captura el audio que contiene la transmisión SSTV
+<p><h5>Acceso al micrófono</h5>
+Esta aplicación requiere acceso al micrófono de su dispositivo para decodificar señales de televisión de barrido lento (SSTV).
+El micrófono captura el audio que contiene la transmisión SSTV.
 </p>
 <p><h5>Captura de reproducción</h5>
 Si elige "Playback Capture", la aplicación captura, con su permiso, el audio que reproducen otras aplicaciones en su dispositivo para decodificar señales SSTV.
