@@ -23,6 +23,9 @@
 	<string name="source_camcorder">Kamera</string>
 	<string name="source_voice_recognition">Rozpoznawanie głosu</string>
 	<string name="source_unprocessed">Nieprzetworzone</string>
+	<string name="source_playback_capture">Przechwytywanie odtwarzania</string>
+	<string name="source_audio_file">Plik audio</string>
+	<string name="source_audio_file_turbo">Plik audio (Turbo)</string>
 	<string name="audio_format">Format dźwięku</string>
 	<string name="fixed_point">Stałoprzecinkowy</string>
 	<string name="floating_point">Zmiennoprzecinkowy</string>
@@ -44,6 +47,17 @@
 	<string name="disable">Wyłącz</string>
 	<string name="close">Zamknij</string>
 	<string name="privacy_policy">Polityka prywatności</string>
+	<string name="capture_listening">Przechwytywanie dźwięku wewnętrznego</string>
+	<string name="capture_permission_denied">Nie zezwolono na przechwytywanie dźwięku</string>
+	<string name="capture_error">Nie można przechwycić dźwięku wewnętrznego</string>
+	<string name="capture_stop">Zatrzymaj przechwytywanie dźwięku</string>
+	<string name="capture_notification_channel">Przechwytywanie dźwięku wewnętrznego</string>
+	<string name="capture_notification_text">Dekodowanie dźwięku z aplikacji, które zezwalają na przechwytywanie</string>
+	<string name="audio_file_playing">Odtwarzanie pliku audio</string>
+	<string name="audio_file_decoding">Dekodowanie pliku audio</string>
+	<string name="audio_file_completed">Plik audio zakończony</string>
+	<string name="audio_file_error">Nie można odczytać ani odtworzyć pliku audio</string>
+	<string name="audio_file_lossy_notice">Stratna kompresja dźwięku może powodować szumy, błędy kolorów lub nieudane dekodowanie obrazów SSTV. Lepiej użyć oryginalnego nagrania WAV.</string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Polityka prywatności</h1></p>
 <p><h5>Dostęp do mikrofonu</h5>
@@ -51,7 +65,7 @@ Ta aplikacja wymaga dostępu do mikrofonu urządzenia, aby dekodować sygnały t
 Mikrofon przechwytuje dźwięk zawierający transmisję SSTV.
 </p>
 <p><h5>Przechwytywanie odtwarzania</h5>
-Jeśli wybierzesz „Playback Capture”, aplikacja za twoją zgodą przechwytuje dźwięk odtwarzany przez inne aplikacje na urządzeniu, aby dekodować sygnały SSTV.
+Jeśli wybierzesz „Przechwytywanie odtwarzania”, aplikacja za twoją zgodą przechwytuje dźwięk odtwarzany przez inne aplikacje na urządzeniu, aby dekodować sygnały SSTV.
 Android prosi o tę zgodę za każdym razem, a przechwytywanie kończy się, gdy je zatrzymasz.
 </p>
 <p><h5>Pliki audio</h5>
