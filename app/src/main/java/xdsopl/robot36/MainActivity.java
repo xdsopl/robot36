@@ -53,6 +53,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.RequiresPermission;
+import androidx.annotation.WorkerThread;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -74,6 +75,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -115,6 +118,7 @@ public class MainActivity extends AppCompatActivity {
 	private long fileFramesQueued;
 	private boolean turboRequested;
 	private final Handler handler = new Handler(Looper.getMainLooper());
+	private final ExecutorService storeExecutor = Executors.newSingleThreadExecutor();
 	private final int binWidthHz = 10;
 	private final int[] freqMarkers = { 1100, 1300, 1500, 2300 };
 
@@ -1226,17 +1230,23 @@ public class MainActivity extends AppCompatActivity {
 		builder.show();
 	}
 
+	// Compressing and writing a PNG takes long enough to stall decoding, so it runs in the background.
 	void storeBitmap(Bitmap bitmap) {
+		if (!storeExecutor.isShutdown())
+			storeExecutor.execute(() -> writeBitmap(bitmap));
+	}
+
+	@WorkerThread
+	private void writeBitmap(Bitmap bitmap) {
 		Date date = new Date();
-		String name = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(date);
-		name += ".png";
+		String name = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(date) + ".png";
 		String title = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(date);
 		ContentValues values = new ContentValues();
 		File dir;
 		if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
 			dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES);
 			if (!dir.exists() && !dir.mkdirs()) {
-				showToast(R.string.creating_picture_directory_failed);
+				runOnUiThread(() -> showToast(R.string.creating_picture_directory_failed));
 				return;
 			}
 			File file;
@@ -1246,7 +1256,7 @@ public class MainActivity extends AppCompatActivity {
 				bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
 				stream.close();
 			} catch (IOException e) {
-				showToast(R.string.creating_picture_file_failed);
+				runOnUiThread(() -> showToast(R.string.creating_picture_file_failed));
 				return;
 			}
 			values.put(MediaStore.Images.ImageColumns.DATA, file.toString());
@@ -1260,14 +1270,14 @@ public class MainActivity extends AppCompatActivity {
 		ContentResolver resolver = getContentResolver();
 		Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
 		if (uri == null) {
-			showToast(R.string.storing_picture_failed);
+			runOnUiThread(() -> showToast(R.string.storing_picture_failed));
 			return;
 		}
 		if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
 			try {
 				ParcelFileDescriptor descriptor = getContentResolver().openFileDescriptor(uri, "w");
 				if (descriptor == null) {
-					showToast(R.string.storing_picture_failed);
+					runOnUiThread(() -> showToast(R.string.storing_picture_failed));
 					return;
 				}
 				FileOutputStream stream = new FileOutputStream(descriptor.getFileDescriptor());
@@ -1275,7 +1285,7 @@ public class MainActivity extends AppCompatActivity {
 				stream.close();
 				descriptor.close();
 			} catch (IOException e) {
-				showToast(R.string.storing_picture_failed);
+				runOnUiThread(() -> showToast(R.string.storing_picture_failed));
 				return;
 			}
 			values.clear();
@@ -1285,10 +1295,12 @@ public class MainActivity extends AppCompatActivity {
 		Intent intent = new Intent(Intent.ACTION_SEND);
 		intent.putExtra(Intent.EXTRA_STREAM, uri);
 		intent.setType("image/png");
-		ShareActionProvider share = (ShareActionProvider) MenuItemCompat.getActionProvider(menu.findItem(R.id.menu_item_share));
-		if (share != null)
-			share.setShareIntent(intent);
-		showToast(name);
+		runOnUiThread(() -> {
+			ShareActionProvider share = (ShareActionProvider) MenuItemCompat.getActionProvider(menu.findItem(R.id.menu_item_share));
+			if (share != null)
+				share.setShareIntent(intent);
+			showToast(name);
+		});
 	}
 
 	private void showToast(String message) {
@@ -1326,6 +1338,7 @@ public class MainActivity extends AppCompatActivity {
 		if (captureConnection != null)
 			unbindService(captureConnection);
 		captureConnection = null;
+		storeExecutor.shutdown();
 		super.onDestroy();
 	}
 }
