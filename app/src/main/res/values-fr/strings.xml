@@ -50,10 +50,18 @@
 Cette application nécessite l\'accès au microphone de votre appareil pour décoder les signaux de télévision à balayage lent (SSTV).
 Le microphone capture l\'audio contenant la transmission SSTV.
 </p>
+<p><h5>Capture de la lecture</h5>
+Si vous choisissez « Playback Capture », l\'application capture, avec votre autorisation, l\'audio lu par d\'autres applications sur votre appareil afin de décoder les signaux SSTV.
+Android demande cette autorisation à chaque fois, et la capture prend fin lorsque vous l\'arrêtez.
+</p>
+<p><h5>Fichiers audio</h5>
+Si vous choisissez un fichier audio, l\'application lit uniquement ce fichier pour décoder les signaux SSTV.
+Le fichier n\'est ni modifié, ni copié, ni partagé.
+</p>
 <p><h5>Gestion des données</h5>
 L\'application utilise un petit tampon temporaire en mémoire pour traiter les données audio en temps réel.
 Ce tampon est constamment réécrit avec de nouvelles données au fur et à mesure que le décodage progresse.
-L\'application ne stocke pas les données audio brutes capturées par le microphone.
+L\'application ne stocke pas les données audio brutes provenant du microphone, d\'autres applications ou de fichiers audio.
 Seules les images décodées résultant du processus SSTV sont enregistrées sur le votre appareil.
 </p>
 ]]></string>

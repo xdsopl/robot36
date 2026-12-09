@@ -50,10 +50,18 @@
 Diese App benötigt Zugriff auf das Mikrofon Ihres Geräts, um Slow Scan Television (SSTV)-Signale zu dekodieren.
 Das Mikrofon erfasst den Ton, der das SSTV-Signal enthält.
 </p>
+<p><h5>Wiedergabeaufnahme</h5>
+Wenn Sie „Playback Capture“ wählen, erfasst die App mit Ihrer Erlaubnis den Ton, den andere Apps auf Ihrem Gerät abspielen, um SSTV-Signale zu dekodieren.
+Android fragt jedes Mal nach dieser Erlaubnis, und die Aufnahme endet, sobald Sie sie beenden.
+</p>
+<p><h5>Audiodateien</h5>
+Wenn Sie eine Audiodatei auswählen, liest die App nur diese Datei, um SSTV-Signale zu dekodieren.
+Die Datei wird weder verändert noch kopiert oder weitergegeben.
+</p>
 <p><h5>Datenverarbeitung</h5>
 Die App verwendet einen kleinen temporären Puffer im Speicher, um die Audiodaten in Echtzeit zu verarbeiten.
 Dieser Puffer wird kontinuierlich mit neuen Daten überschrieben, während die Dekodierung fortschreitet.
-Die App speichert nicht den rohen Ton, der vom Mikrofon erfasst wird.
+Die App speichert nicht den rohen Ton vom Mikrofon, von anderen Apps oder aus Audiodateien.
 Nur die dekodierten Bilder, die aus dem SSTV-Prozess resultieren, werden auf Ihrem Gerät gespeichert.
 </p>
 ]]></string>

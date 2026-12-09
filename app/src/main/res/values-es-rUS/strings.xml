@@ -49,10 +49,18 @@
 <p><h5>Acceso a micrófono</h5>
 Esta aplicación requiere acceso al microfono de su dispositivo para decodificar señales (SSTV) o el micrófono captura el audio que contiene la transmisión SSTV
 </p>
+<p><h5>Captura de reproducción</h5>
+Si elige "Playback Capture", la aplicación captura, con su permiso, el audio que reproducen otras aplicaciones en su dispositivo para decodificar señales SSTV.
+Android solicita este permiso cada vez, y la captura termina cuando usted la detiene.
+</p>
+<p><h5>Archivos de audio</h5>
+Si elige un archivo de audio, la aplicación lee solo ese archivo para decodificar señales SSTV.
+El archivo no se modifica, copia ni comparte.
+</p>
 <p><h5>Manipulacion de datos</h5>
 La aplicación utiliza un pequeño búfer temporal en la memoria para procesar datos de audio en tiempo real.
 Este búfer se sobrescribe constantemente con nuevos datos a medida que avanza la decodificación.
-La aplicación no almacena el audio sin procesar capturado por el micrófono.
+La aplicación no almacena el audio sin procesar del micrófono, de otras aplicaciones ni de archivos de audio.
 Sólo las imágenes decodificadas resultantes del proceso SSTV se guardan en el almacenamiento de su dispositivo.
 </p>
 ]]></string>

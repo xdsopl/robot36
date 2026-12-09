@@ -102,10 +102,18 @@
 This app requires access to your device\'s microphone to decode Slow Scan Television (SSTV) signals.
 The microphone captures the audio containing the SSTV transmission.
 </p>
+<p><h5>Playback Capture</h5>
+If you choose Playback Capture, the app captures audio played by other apps on your device, with your permission, to decode SSTV signals.
+Android asks for this permission each time, and capture ends when you stop it.
+</p>
+<p><h5>Audio Files</h5>
+If you choose an audio file, the app reads only that file to decode SSTV signals.
+The file is not modified, copied or shared.
+</p>
 <p><h5>Data Handling</h5>
 The app uses a small temporary buffer in memory to process the audio data in real-time.
 This buffer is constantly overwritten with new data as the decoding progresses.
-The app does not store the raw audio captured from the microphone.
+The app does not store the raw audio from the microphone, other apps or audio files.
 Only the decoded images resulting from the SSTV process are saved on your device\'s storage.
 </p>
 ]]></string>

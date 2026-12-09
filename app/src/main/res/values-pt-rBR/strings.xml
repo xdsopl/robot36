@@ -50,10 +50,18 @@
 Este aplicativo requer acesso ao microfone do seu dispositivo para decodificar sinais de televisão de varredura lenta (SSTV).
 O microfone captura o áudio contendo a transmissão SSTV.
 </p>
+<p><h5>Captura de reprodução</h5>
+Se você escolher "Playback Capture", o aplicativo captura, com a sua permissão, o áudio reproduzido por outros aplicativos no seu dispositivo para decodificar sinais SSTV.
+O Android pede essa permissão todas as vezes, e a captura termina quando você a interrompe.
+</p>
+<p><h5>Arquivos de áudio</h5>
+Se você escolher um arquivo de áudio, o aplicativo lê apenas esse arquivo para decodificar sinais SSTV.
+O arquivo não é modificado, copiado nem compartilhado.
+</p>
 <p><h5>Manipulação de dados</h5>
 O aplicativo utiliza um pequeno buffer temporário na memória para processar os dados de áudio em tempo real.
 Este buffer é constantemente sobrescrito com novos dados à medida que a decodificação avança.
-O aplicativo não armazena o áudio bruto capturado pelo microfone.
+O aplicativo não armazena o áudio bruto do microfone, de outros aplicativos ou de arquivos de áudio.
 Apenas as imagens decodificadas resultantes do processo SSTV são salvas no armazenamento do seu dispositivo.
 </p>
 ]]></string>

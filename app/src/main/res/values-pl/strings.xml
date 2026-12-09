@@ -50,10 +50,18 @@
 Ta aplikacja wymaga dostępu do mikrofonu urządzenia, aby dekodować sygnały telewizji o wolnym skanowaniu (SSTV).
 Mikrofon przechwytuje dźwięk zawierający transmisję SSTV.
 </p>
+<p><h5>Przechwytywanie odtwarzania</h5>
+Jeśli wybierzesz „Playback Capture”, aplikacja za twoją zgodą przechwytuje dźwięk odtwarzany przez inne aplikacje na urządzeniu, aby dekodować sygnały SSTV.
+Android prosi o tę zgodę za każdym razem, a przechwytywanie kończy się, gdy je zatrzymasz.
+</p>
+<p><h5>Pliki audio</h5>
+Jeśli wybierzesz plik audio, aplikacja odczytuje tylko ten plik, aby dekodować sygnały SSTV.
+Plik nie jest modyfikowany, kopiowany ani udostępniany.
+</p>
 <p><h5>Obchodzenie się z danymi</h5>
 Aplikacja wykorzystuje mały tymczasowy bufor w pamięci do przetwarzania danych audio w czasie rzeczywistym.
 W miarę postępu dekodowania bufor ten jest stale nadpisywany nowymi danymi.
-Aplikacja nie przechowuje nieprzetworzonego dźwięku przechwyconego z mikrofonu.
+Aplikacja nie przechowuje nieprzetworzonego dźwięku z mikrofonu, innych aplikacji ani plików audio.
 Tylko zdekodowane obrazy powstałe w procesie dekodowania SSTV są zapisywane do pamięci twojego urządzenia.
 </p>
 ]]></string>
