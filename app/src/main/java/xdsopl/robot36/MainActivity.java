@@ -52,6 +52,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.annotation.RequiresPermission;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -387,9 +388,11 @@ public class MainActivity extends AppCompatActivity {
 		public void run() {
 			int frameCount = recordBuffer.length / fileReader.getChannels();
 			long capacity = audioTrack.getBufferCapacityInFrames();
-			while (fileFramesQueued - Integer.toUnsignedLong(audioTrack.getPlaybackHeadPosition()) + frameCount <= capacity)
-				if (!playAudioFileBlock())
+			while (fileFramesQueued - Integer.toUnsignedLong(audioTrack.getPlaybackHeadPosition()) + frameCount <= capacity) {
+				playAudioFileBlock();
+				if (fileReader == null)
 					return;
+			}
 			handler.postDelayed(this, 20);
 		}
 	};
@@ -399,9 +402,11 @@ public class MainActivity extends AppCompatActivity {
 		@Override
 		public void run() {
 			long deadline = System.nanoTime() + 20_000_000L;
-			while (System.nanoTime() < deadline)
-				if (!playAudioFileBlock())
+			while (System.nanoTime() < deadline) {
+				playAudioFileBlock();
+				if (fileReader == null)
 					return;
+			}
 			handler.post(this);
 		}
 	};
@@ -478,14 +483,15 @@ public class MainActivity extends AppCompatActivity {
 		handler.post(playStep);
 	}
 
-	private boolean playAudioFileBlock() {
+	// Closes the file when it ends or fails.
+	private void playAudioFileBlock() {
 		int frames;
 		try {
 			frames = fileReader.read(recordBuffer);
 		} catch (IOException | RuntimeException e) {
 			stopAudioFile();
 			showToast(R.string.audio_file_error);
-			return false;
+			return;
 		}
 		if (frames == 0) {
 			// Let the decoder complete the last image, as if reception continued.
@@ -495,7 +501,7 @@ public class MainActivity extends AppCompatActivity {
 			}
 			stopAudioFile();
 			showToast(R.string.audio_file_completed);
-			return false;
+			return;
 		}
 		Arrays.fill(recordBuffer, frames * fileReader.getChannels(), recordBuffer.length, 0);
 		// Write before decoding, as the decoder modifies the buffer.
@@ -504,7 +510,6 @@ public class MainActivity extends AppCompatActivity {
 			fileFramesQueued += recordBuffer.length / fileReader.getChannels();
 		}
 		processAudio();
-		return true;
 	}
 
 	private void closeReader(PcmFileReader reader) {
@@ -534,6 +539,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	@RequiresApi(api = Build.VERSION_CODES.Q)
+	@RequiresPermission(Manifest.permission.RECORD_AUDIO)
 	private AudioRecord createCaptureRecord(int channelConfig, int bufferSize) {
 		AudioPlaybackCaptureConfiguration config = new AudioPlaybackCaptureConfiguration.Builder(projection)
 				.addMatchingUsage(AudioAttributes.USAGE_MEDIA)
