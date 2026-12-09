@@ -184,6 +184,9 @@
 								<item
 									android:id="@+id/action_set_source_playback_capture"
 									android:title="@string/source_playback_capture" />
+								<item
+									android:id="@+id/action_set_source_audio_file"
+									android:title="@string/source_audio_file" />
 							</group>
 						</menu>
 					</item>
