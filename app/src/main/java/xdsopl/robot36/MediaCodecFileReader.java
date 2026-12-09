@@ -16,12 +16,12 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/** Platform decoding into PCM frames. All native access stays on the source worker. */
+/** Platform decoding of MP3 and FLAC files into PCM frames. */
 final class MediaCodecFileReader implements PcmFileReader {
 	private MediaExtractor extractor;
 	private MediaCodec codec;
 	private final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-	private AudioSource.PcmFormat format;
+	private int sampleRate, channels;
 	private int encoding, bytesPerFrame;
 	private int outputIndex = -1;
 	private ByteBuffer output;
@@ -55,7 +55,7 @@ final class MediaCodecFileReader implements PcmFileReader {
 			}
 			// Establish the actual output format and retain the first PCM buffer for read().
 			reader.nextOutput();
-			if (reader.format == null) throw new IOException("Decoder did not provide a PCM format");
+			if (reader.sampleRate == 0) throw new IOException("Decoder did not provide a PCM format");
 			return reader;
 		} catch (IOException | RuntimeException e) {
 			try { reader.close(); } catch (RuntimeException closeError) { e.addSuppressed(closeError); }
@@ -63,7 +63,8 @@ final class MediaCodecFileReader implements PcmFileReader {
 		}
 	}
 
-	@Override public AudioSource.PcmFormat getFormat() { return format; }
+	@Override public int getSampleRate() { return sampleRate; }
+	@Override public int getChannels() { return channels; }
 
 	private void updateFormat(MediaFormat actual) throws IOException {
 		int rate = actual.getInteger(MediaFormat.KEY_SAMPLE_RATE);
@@ -74,9 +75,10 @@ final class MediaCodecFileReader implements PcmFileReader {
 				? actual.getInteger(MediaFormat.KEY_PCM_ENCODING) : AudioFormat.ENCODING_PCM_16BIT;
 		if (pcmEncoding != AudioFormat.ENCODING_PCM_16BIT && pcmEncoding != AudioFormat.ENCODING_PCM_FLOAT)
 			throw new IOException("Unsupported decoder PCM encoding: " + pcmEncoding);
-		if (format != null && (format.getSampleRate() != rate || format.getChannels() != channels))
+		if (sampleRate != 0 && (sampleRate != rate || this.channels != channels))
 			throw new IOException("Audio format changed within the file");
-		format = new AudioSource.PcmFormat(rate, channels);
+		sampleRate = rate;
+		this.channels = channels;
 		encoding = pcmEncoding;
 		bytesPerFrame = channels * (encoding == AudioFormat.ENCODING_PCM_FLOAT ? 4 : 2);
 	}
@@ -148,7 +150,7 @@ final class MediaCodecFileReader implements PcmFileReader {
 
 	@Override public int read(float[] pcm) throws IOException {
 		if (closed) throw new IOException("Audio reader is closed");
-		int channels = format.getChannels(), capacity = pcm.length / channels;
+		int capacity = pcm.length / channels;
 		if (capacity == 0) throw new IllegalArgumentException("PCM buffer holds no frames");
 		int frames = 0;
 		while (frames < capacity) {

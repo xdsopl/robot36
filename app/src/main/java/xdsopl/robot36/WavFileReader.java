@@ -14,7 +14,7 @@ import java.io.InputStream;
 /** RIFF/WAVE PCM (8/16/24/32-bit) and IEEE float (32/64-bit), mono or stereo. */
 final class WavFileReader implements PcmFileReader {
 	private final InputStream input;
-	private AudioSource.PcmFormat format;
+	private int sampleRate, channels;
 	private int encoding, bits, blockAlign;
 	private long remainingData;
 	private byte[] bytes = new byte[0];
@@ -56,13 +56,13 @@ final class WavFileReader implements PcmFileReader {
 			long size = u32(chunk, 4), padded = size + (size & 1);
 			if (padded > remaining) throw new EOFException("WAV chunk exceeds RIFF size");
 			if (id(chunk, 0, "fmt ")) {
-				if (format != null || size < 16) throw new IOException("Invalid WAV format chunk");
+				if (sampleRate != 0 || size < 16) throw new IOException("Invalid WAV format chunk");
 				byte[] fmt = new byte[(int) Math.min(size, 40)];
 				readFully(fmt, fmt.length);
 				parseFormat(fmt, size);
 				discard(padded - fmt.length);
 			} else if (id(chunk, 0, "data")) {
-				if (format == null) throw new IOException("WAV data precedes its format");
+				if (sampleRate == 0) throw new IOException("WAV data precedes its format");
 				if (size % blockAlign != 0) throw new IOException("WAV data ends inside a PCM frame");
 				remainingData = size;
 				return;
@@ -102,13 +102,15 @@ final class WavFileReader implements PcmFileReader {
 		if (!integer && !floating) throw new IOException("Unsupported WAV encoding or bit depth");
 		if (blockAlign != channels * (bits / 8) || u32(fmt, 8) != rate * blockAlign)
 			throw new IOException("Inconsistent WAV frame size or byte rate");
-		format = new AudioSource.PcmFormat((int) rate, channels);
+		this.sampleRate = (int) rate;
+		this.channels = channels;
 	}
 
-	@Override public AudioSource.PcmFormat getFormat() { return format; }
+	@Override public int getSampleRate() { return sampleRate; }
+	@Override public int getChannels() { return channels; }
 
 	@Override public int read(float[] pcm) throws IOException {
-		int capacity = pcm.length / format.getChannels();
+		int capacity = pcm.length / channels;
 		if (capacity == 0) throw new IllegalArgumentException("PCM buffer holds no frames");
 		int frames = (int) Math.min(capacity, remainingData / blockAlign);
 		if (frames == 0) return 0;
@@ -124,7 +126,7 @@ final class WavFileReader implements PcmFileReader {
 			frames = received / blockAlign;
 		} else remainingData -= received;
 		int width = bits / 8;
-		for (int i = 0, p = 0; i < frames * format.getChannels(); ++i, p += width) {
+		for (int i = 0, p = 0; i < frames * channels; ++i, p += width) {
 			float sample;
 			if (encoding == 3) {
 				if (bits == 32) sample = Float.intBitsToFloat((int) u32(bytes, p));

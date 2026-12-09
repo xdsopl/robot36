@@ -8,56 +8,37 @@ package xdsopl.robot36;
 
 import android.Manifest;
 import android.content.ContentResolver;
-import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.ServiceConnection;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.content.res.ColorStateList;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.media.AudioFormat;
+import android.media.AudioRecord;
 import android.media.MediaRecorder;
-import android.media.projection.MediaProjection;
-import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.Handler;
-import android.os.IBinder;
-import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
-import android.provider.OpenableColumns;
 import android.text.Html;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.text.method.LinkMovementMethod;
-import android.text.style.RelativeSizeSpan;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.ImageButton;
-import android.widget.CompoundButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -69,7 +50,6 @@ import androidx.core.os.LocaleListCompat;
 import androidx.core.view.MenuItemCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -78,15 +58,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.FutureTask;
 
 public class MainActivity extends AppCompatActivity {
-
 
 	private Bitmap scopeBitmap;
 	private PixelBuffer scopeBuffer;
@@ -99,7 +74,9 @@ public class MainActivity extends AppCompatActivity {
 	private ImageView peakMeterView;
 	private PixelBuffer imageBuffer;
 	private ShortTimeFourierTransform stft;
+	private short[] shortBuffer;
 	private float[] recordBuffer;
+	private AudioRecord audioRecord;
 	private Decoder decoder;
 	private Menu menu;
 	private String currentMode;
@@ -109,50 +86,6 @@ public class MainActivity extends AppCompatActivity {
 	private int recordChannel;
 	private int audioSource;
 	private int audioFormat;
-	private int decoderChannel;
-	private long decoderSession = -1;
-	private boolean resumed;
-	private final Handler audioUi = new Handler(Looper.getMainLooper());
-	private AudioSessionManager audioSessions;
-	private boolean fileMode, filePlaying;
-	private boolean captureMode, capturePermissionPending;
-	private AudioCaptureService captureService;
-	private ServiceConnection captureConnection;
-	private boolean turboDecode;
-	private long lastPreviewNanos;
-	private Uri selectedFile;
-	private String selectedFileName;
-	private AudioFileReaders.Type selectedFileType;
-	private final ExecutorService fileInspector = Executors.newSingleThreadExecutor(r -> new Thread(r, "AudioFileInspector"));
-	private Future<?> pendingFileInspection;
-	private long fileSelection;
-	private boolean fileNoticePending;
-	private Snackbar fileNotice;
-	private final ActivityResultLauncher<String[]> filePicker = registerForActivityResult(
-			new ActivityResultContracts.OpenDocument(), this::selectFile);
-	private final ActivityResultLauncher<Intent> capturePermission = registerForActivityResult(
-			new ActivityResultContracts.StartActivityForResult(), result -> {
-		if (!capturePermissionPending || !captureMode) return;
-		capturePermissionPending = false;
-		if (result.getResultCode() != RESULT_OK || result.getData() == null) {
-			setStatus(R.string.capture_permission_denied);
-			updateInputControls();
-			return;
-		}
-		bindCapture(result.getResultCode(), result.getData());
-	});
-	private final ActivityResultLauncher<String[]> captureAudioPermission = registerForActivityResult(
-			new ActivityResultContracts.RequestMultiplePermissions(), grants -> {
-		if (!capturePermissionPending || !captureMode) return;
-		// Notifications offer a Stop action, but denying them must not block capture.
-		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-			launchCapturePermission();
-		else {
-			capturePermissionPending = false;
-			setStatus(R.string.audio_permission_denied);
-			updateInputControls();
-		}
-	});
 	private int fgColor;
 	private int thinColor;
 	private int tintColor;
@@ -161,383 +94,12 @@ public class MainActivity extends AppCompatActivity {
 	private final int binWidthHz = 10;
 	private final int[] freqMarkers = { 1100, 1300, 1500, 2300 };
 
-	private final AudioSessionManager.SessionCallback audioListener = new AudioSessionManager.SessionCallback() {
-		@Override public void onPcmDataAvailable(float[] buffer, int frames, int rate, int channels, long session) {
-			// The UI consumer must own its copy even if cancellation interrupts our wait.
-			float[] pcm = Arrays.copyOf(buffer, frames * channels);
-			FutureTask<Void> consume = new FutureTask<>(() -> {
-				if ((resumed || captureMode) && audioSessions.isCurrent(session))
-					consumeAudio(pcm, rate, channels, session);
-				return null;
-			});
-			audioUi.post(consume);
-			try {
-				// Keep at most one PCM block queued per source; do not drop live samples.
-				consume.get();
-			} catch (InterruptedException e) {
-				consume.cancel(false);
-				Thread.currentThread().interrupt();
-			} catch (ExecutionException e) {
-				Log.e("Robot36", "Audio decoding failed", e.getCause());
-				audioUi.post(() -> {
-					if (!audioSessions.isCurrent(session)) return;
-					stopListening();
-					setStatus(fileMode ? R.string.audio_file_error : captureMode ? R.string.capture_error : R.string.audio_recording_error);
-				});
-			}
-		}
-
-		@Override public void onSourceStateChanged(AudioSource.AudioSourceState state, String message, long session) {
-			audioUi.post(() -> {
-				if ((!resumed && !captureMode) || !audioSessions.isCurrent(session)) return;
-				if (state == AudioSource.AudioSourceState.RUNNING) {
-					if (fileMode || captureMode) {
-						setTitle(currentMode == null ? getString(R.string.auto_mode) : currentMode);
-						ActionBar bar = getSupportActionBar();
-						if (bar != null) bar.setSubtitle(captureMode ? R.string.capture_listening
-								: turboDecode ? R.string.audio_file_decoding : R.string.audio_file_playing);
-					} else setStatus(R.string.listening);
-				}
-				else if (state == AudioSource.AudioSourceState.COMPLETED && fileMode) {
-					if (decoder != null && decoderSession == session) {
-						decoder.finish(decoderChannel);
-						// Always show the final result, even if Turbo skipped its preview.
-						processScope();
-						processImage();
-					}
-					filePlaying = false;
-					updateInputControls();
-					setStatus(R.string.audio_file_completed);
-				}
-				else if (state == AudioSource.AudioSourceState.ERROR) {
-					Log.e("Robot36", message);
-					if (captureMode) stopListening();
-					filePlaying = false;
-					updateInputControls();
-					setStatus(fileMode ? R.string.audio_file_error : captureMode ? R.string.capture_error : R.string.audio_recording_error);
-					if (fileMode) new AlertDialog.Builder(MainActivity.this)
-							.setTitle(R.string.audio_file_error).setMessage(message)
-							.setPositiveButton(android.R.string.ok, null).show();
-				}
-			});
-		}
-	};
-
-	private void consumeAudio(float[] pcm, int rate, int channels, long session) {
-		if (decoderSession != session) {
-			decoder = new Decoder(scopeBuffer, imageBuffer, getString(R.string.raw_mode), rate);
-			decoder.setMode(currentMode);
-			stft = new ShortTimeFourierTransform(rate / binWidthHz, 3);
-			// Each source supplies its format; channel-selection preferences apply only to the mic.
-			decoderChannel = channels == 1 ? 0 : (fileMode || captureMode ? 3 : (recordChannel == 0 ? 1 : recordChannel));
-			decoderSession = session;
-			lastPreviewNanos = 0;
-		}
-		boolean turbo = fileMode && turboDecode;
-		long now = System.nanoTime();
-		boolean preview = resumed && (!turbo || lastPreviewNanos == 0 || now - lastPreviewNanos >= 33_000_000L);
-		if (preview) lastPreviewNanos = now;
-		recordBuffer = pcm;
-		if (preview) processPeakMeter();
-		if (resumed && showSpectrogram) processSpectrogram(preview);
-		boolean newLines = decoder.process(recordBuffer, decoderChannel);
-		if (!showSpectrogram && preview) processFreqPlot();
-		// Image completion must be checked for every block, independently of drawing.
-		if (newLines) processImage();
-		if (preview && (newLines || turbo)) {
-			processScope();
-			if (!decoder.currentMode.getName().contentEquals(getTitle())) setTitle(decoder.currentMode.getName());
-		}
-	}
-
-	private void startListening() {
-		if (!resumed || fileMode || captureMode) return;
-		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-			setStatus(R.string.audio_permission_denied);
-			return;
-		}
-		audioSessions.startSession(new MicrophoneAudioSource(recordRate, recordChannel == 0 ? 1 : 2, audioSource, audioFormat));
-	}
-
-	private void stopListening() {
-		dismissFileNotice();
-		audioSessions.stopAndReleaseCurrentSession();
-		stopCapture();
-		filePlaying = false;
-		updateInputControls();
-	}
-
-	private void requestCapture() {
-		if (Build.VERSION.SDK_INT < 29 || !resumed || !captureMode) return;
-		capturePermissionPending = true;
-		updateInputControls();
-		setStatus(R.string.capture_authorizing);
-		ArrayList<String> permissions = new ArrayList<>();
-		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-			permissions.add(Manifest.permission.RECORD_AUDIO);
-		if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-			permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-		if (permissions.isEmpty()) launchCapturePermission();
-		else captureAudioPermission.launch(permissions.toArray(new String[0]));
-	}
-
-	private void launchCapturePermission() {
-		try {
-			capturePermission.launch(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent());
-		} catch (RuntimeException e) { captureFailed(e); }
-	}
-
-	private void bindCapture(int resultCode, Intent data) {
-		if (Build.VERSION.SDK_INT < 29) return;
-		setStatus(R.string.capture_starting);
-		captureConnection = new ServiceConnection() {
-			private Intent grant = data;
-			@Override public void onServiceConnected(ComponentName name, IBinder binder) {
-				if (captureConnection != this || !captureMode) return;
-				captureService = ((AudioCaptureService.LocalBinder) binder).getService();
-				Intent freshGrant = grant;
-				grant = null;
-				try {
-					MediaProjection projection = captureService.startCapture(resultCode, freshGrant, () -> {
-						if (captureConnection != this) return;
-						stopListening();
-						setStatus(R.string.capture_stopped);
-					});
-					audioSessions.startSession(new AudioPlaybackCaptureSource(projection));
-					updateInputControls();
-				} catch (RuntimeException e) { captureFailed(e); }
-			}
-			@Override public void onServiceDisconnected(ComponentName name) {
-				if (captureConnection == this) captureFailed(new IOException("Capture service disconnected"));
-			}
-			@Override public void onBindingDied(ComponentName name) { onServiceDisconnected(name); }
-			@Override public void onNullBinding(ComponentName name) { onServiceDisconnected(name); }
-		};
-		try {
-			if (!bindService(new Intent(this, AudioCaptureService.class), captureConnection, Context.BIND_AUTO_CREATE))
-				throw new IOException("Cannot bind capture service");
-		} catch (IOException | RuntimeException e) { captureFailed(e); }
-		updateInputControls();
-	}
-
-	private void captureFailed(Exception error) {
-		Log.e("Robot36", "Playback capture failed", error);
-		stopListening();
-		setStatus(R.string.capture_error);
-		if (resumed) new AlertDialog.Builder(this).setTitle(R.string.capture_error)
-				.setMessage(error.toString()).setPositiveButton(android.R.string.ok, null).show();
-	}
-
-	private void stopCapture() {
-		capturePermissionPending = false;
-		AudioCaptureService previous = captureService;
-		ServiceConnection connection = captureConnection;
-		captureService = null;
-		captureConnection = null; // Ignore the service's callback during owner-initiated cleanup.
-		try {
-			if (previous != null && Build.VERSION.SDK_INT >= 29) previous.stopCapture();
-		} finally {
-			// Even an unsuccessful bind can register a connection with the framework.
-			if (connection != null) {
-				try { unbindService(connection); }
-				catch (IllegalArgumentException e) { Log.w("Robot36", "Capture service was not bound", e); }
-			}
-		}
-	}
-
-	private void startFile() {
-		if (!resumed || !fileMode || selectedFile == null || selectedFileType == null) return;
-		Uri uri = selectedFile;
-		AudioFileReaders.Type type = selectedFileType;
-		filePlaying = true;
-		updateInputControls();
-		setStatus(R.string.audio_file_opening);
-		audioSessions.startSession(new FileAudioSource(() -> AudioFileReaders.open(getApplicationContext(), uri, type), turboDecode),
-				turboDecode ? null : new AudioTrackPlayer());
-	}
-
-	private void selectFile(Uri uri) {
-		if (uri == null) return;
-		stopListening();
-		fileMode = true;
-		captureMode = false;
-		selectedFile = uri;
-		fileNoticePending = true;
-		selectedFileName = uri.getLastPathSegment();
-		try (Cursor cursor = getContentResolver().query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-			if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) selectedFileName = cursor.getString(0);
-		} catch (RuntimeException e) { Log.w("Robot36", "Cannot read audio filename", e); }
-		if (selectedFileName == null) selectedFileName = getString(R.string.audio_file_source);
-		inspectSelectedFile();
-	}
-
-	private void cancelFileInspection() {
-		++fileSelection;
-		if (pendingFileInspection != null) pendingFileInspection.cancel(true);
-		pendingFileInspection = null;
-	}
-
-	private void inspectSelectedFile() {
-		cancelFileInspection();
-		selectedFileType = null;
-		Uri uri = selectedFile;
-		long selection = fileSelection;
-		updateInputControls();
-		if (fileMode) setStatus(R.string.audio_file_opening);
-		pendingFileInspection = fileInspector.submit(() -> {
-			try {
-				AudioFileReaders.Type type = AudioFileReaders.detect(getApplicationContext(), uri);
-				if (fileInspector.isShutdown() || Thread.currentThread().isInterrupted()) return;
-				audioUi.post(() -> {
-					if (isDestroyed() || selection != fileSelection || !uri.equals(selectedFile)) return;
-					pendingFileInspection = null;
-					selectedFileType = type;
-					if (type != AudioFileReaders.Type.MP3 || !fileMode) fileNoticePending = false;
-					updateInputControls();
-					if (fileMode) {
-						setStatus(R.string.audio_file_ready);
-						showFileNotice();
-					}
-				});
-			} catch (IOException | RuntimeException e) {
-				if (fileInspector.isShutdown() || Thread.currentThread().isInterrupted()) return;
-				audioUi.post(() -> {
-					if (isDestroyed() || selection != fileSelection || !uri.equals(selectedFile)) return;
-					pendingFileInspection = null;
-					fileNoticePending = false;
-					Log.e("Robot36", "Cannot identify audio file", e);
-					if (fileMode && resumed) {
-						setStatus(R.string.audio_file_error);
-						new AlertDialog.Builder(MainActivity.this).setTitle(R.string.audio_file_error)
-								.setMessage(e.getMessage()).setPositiveButton(android.R.string.ok, null).show();
-					}
-				});
-			}
-		});
-	}
-
-	private void dismissFileNotice() {
-		if (fileNotice != null) fileNotice.dismiss();
-		fileNotice = null;
-	}
-
-	private void showFileNotice() {
-		if (!resumed || !fileMode || !fileNoticePending || selectedFileType != AudioFileReaders.Type.MP3) return;
-		fileNoticePending = false;
-		dismissFileNotice();
-		View root = findViewById(R.id.main);
-		fileNotice = Snackbar.make(root, R.string.audio_file_lossy_notice, 4000)
-				.setBackgroundTint(0xCC202020).setTextColor(0xFFFFFFFF).setTextMaxLines(4);
-		ViewGroup.LayoutParams params = fileNotice.getView().getLayoutParams();
-		if (params instanceof ViewGroup.MarginLayoutParams) {
-			((ViewGroup.MarginLayoutParams) params).bottomMargin += root.getHeight() / 6;
-			fileNotice.getView().setLayoutParams(params);
-		}
-		fileNotice.show();
-	}
-
-	private void bindInputControls() {
-		findViewById(R.id.btn_source_mic).setOnClickListener(v -> {
-			stopListening();
-			fileMode = false;
-			captureMode = false;
-			updateInputControls();
-			requestMicrophone();
-		});
-		findViewById(R.id.btn_source_file).setOnClickListener(v -> {
-			if (fileMode) return;
-			stopListening();
-			fileMode = true;
-			captureMode = false;
-			updateInputControls();
-			if (selectedFile != null && selectedFileType == null && pendingFileInspection == null) inspectSelectedFile();
-			else setStatus(selectedFile == null ? R.string.select_audio_file
-					: selectedFileType == null ? R.string.audio_file_opening : R.string.audio_file_ready);
-		});
-		findViewById(R.id.btn_source_capture).setOnClickListener(v -> {
-			if (captureMode && (capturePermissionPending || captureConnection != null)) {
-				stopListening();
-				setStatus(R.string.capture_stopped);
-				return;
-			}
-			stopListening();
-			fileMode = false;
-			captureMode = true;
-			requestCapture();
-		});
-		findViewById(R.id.btn_file_action).setOnClickListener(v -> {
-			stopListening();
-			if (selectedFile == null) filePicker.launch(new String[] {"audio/*", "application/octet-stream"});
-			else {
-				cancelFileInspection();
-				selectedFile = null;
-				selectedFileName = null;
-				selectedFileType = null;
-				fileNoticePending = false;
-				updateInputControls();
-				setStatus(R.string.select_audio_file);
-			}
-		});
-		findViewById(R.id.btn_file_play_stop).setOnClickListener(v -> {
-			if (filePlaying) { stopListening(); setStatus(R.string.audio_file_stopped); }
-			else startFile();
-		});
-		CompoundButton turbo = findViewById(R.id.cb_turbo_decode);
-		turbo.setChecked(turboDecode);
-		turbo.setOnCheckedChangeListener((button, checked) -> turboDecode = checked);
-		updateInputControls();
-	}
-
-	private void updateInputControls() {
-		ImageButton mic = findViewById(R.id.btn_source_mic), file = findViewById(R.id.btn_source_file);
-		ImageButton capture = findViewById(R.id.btn_source_capture);
-		boolean microphone = !fileMode && !captureMode;
-		mic.setSelected(microphone);
-		file.setSelected(fileMode);
-		capture.setSelected(captureMode);
-		mic.setBackgroundResource(microphone ? R.drawable.bg_segmented_button : android.R.color.transparent);
-		file.setBackgroundResource(fileMode ? R.drawable.bg_segmented_button : android.R.color.transparent);
-		capture.setBackgroundResource(captureMode ? R.drawable.bg_segmented_button : android.R.color.transparent);
-		mic.setImageTintList(ColorStateList.valueOf(microphone ? getColor(R.color.light_blue) : tintColor));
-		file.setImageTintList(ColorStateList.valueOf(fileMode ? getColor(R.color.light_blue) : tintColor));
-		capture.setImageTintList(ColorStateList.valueOf(captureMode ? getColor(R.color.light_blue) : tintColor));
-		capture.setEnabled(Build.VERSION.SDK_INT >= 29 && !capturePermissionPending);
-		capture.setAlpha(Build.VERSION.SDK_INT >= 29 ? 1f : 0.4f);
-		capture.setContentDescription(getString(captureConnection != null ? R.string.capture_stop : R.string.playback_capture));
-		file.setEnabled(true);
-		file.setAlpha(1f);
-		findViewById(R.id.file_control_container).setVisibility(fileMode ? View.VISIBLE : View.GONE);
-		CompoundButton turbo = findViewById(R.id.cb_turbo_decode);
-		turbo.setChecked(turboDecode);
-		turbo.setEnabled(fileMode && !filePlaying);
-		ImageButton action = findViewById(R.id.btn_file_action), play = findViewById(R.id.btn_file_play_stop);
-		action.setEnabled(true);
-		action.setImageResource(selectedFile == null ? R.drawable.ic_add_24 : R.drawable.ic_close_24);
-		action.setContentDescription(getString(selectedFile == null ? R.string.select_audio_file : R.string.unload_audio_file));
-		play.setEnabled(selectedFile != null && selectedFileType != null);
-		play.setAlpha(play.isEnabled() ? 1f : 0.4f);
-		play.setImageResource(filePlaying ? R.drawable.ic_stop_24 : R.drawable.ic_play_arrow_24);
-		play.setContentDescription(getString(filePlaying ? R.string.stop_audio_file : R.string.play_audio_file));
-		TextView filename = findViewById(R.id.tv_current_filename);
-		filename.setText(selectedFileName);
-		filename.setVisibility(fileMode && selectedFile != null ? View.VISIBLE : View.GONE);
-		if (menu != null) {
-			menu.findItem(R.id.action_audio_sample_rate).setEnabled(microphone);
-			menu.findItem(R.id.action_audio_channel).setEnabled(microphone);
-			menu.findItem(R.id.action_audio_source).setEnabled(microphone);
-			menu.findItem(R.id.action_audio_format).setEnabled(microphone);
-		}
-	}
-
 	private void setStatus(int id) {
-		if (id == R.string.audio_file_ready || id == R.string.audio_file_stopped) {
-			SpannableString title = new SpannableString(getText(id));
-			float scale = id == R.string.audio_file_stopped ? 0.65f : 0.7f;
-			title.setSpan(new RelativeSizeSpan(scale), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-			setTitle(title);
-		} else setTitle(id);
-		ActionBar bar = getSupportActionBar();
-		if (bar != null) bar.setSubtitle(null);
+		setTitle(id);
+	}
+
+	private void setStatus(String str) {
+		setTitle(str);
 	}
 
 	private void setMode(String name) {
@@ -566,6 +128,34 @@ public class MainActivity extends AppCompatActivity {
 		else
 			setMode(decoder.currentMode.getName());
 	}
+
+	private final AudioRecord.OnRecordPositionUpdateListener recordListener = new AudioRecord.OnRecordPositionUpdateListener() {
+		@Override
+		public void onMarkerReached(AudioRecord ignore) {
+		}
+
+		@Override
+		public void onPeriodicNotification(AudioRecord audioRecord) {
+			if (shortBuffer == null) {
+				audioRecord.read(recordBuffer, 0, recordBuffer.length, AudioRecord.READ_BLOCKING);
+			} else {
+				audioRecord.read(shortBuffer, 0, shortBuffer.length, AudioRecord.READ_BLOCKING);
+				for (int i = 0; i < shortBuffer.length; ++i)
+					recordBuffer[i] = .000030517578125f * shortBuffer[i];
+			}
+			processPeakMeter();
+			if (showSpectrogram)
+				processSpectrogram();
+			boolean newLines = decoder.process(recordBuffer, recordChannel);
+			if (!showSpectrogram)
+				processFreqPlot();
+			if (newLines) {
+				processScope();
+				processImage();
+				setStatus(decoder.currentMode.getName());
+			}
+		}
+	};
 
 	private void processPeakMeter() {
 		float max = 0;
@@ -609,11 +199,11 @@ public class MainActivity extends AppCompatActivity {
 		return argb(4 * v, t, 1 - Math.abs(t), -t);
 	}
 
-	private void processSpectrogram(boolean preview) {
+	private void processSpectrogram() {
 		boolean process = false;
-		int channels = decoderChannel > 0 ? 2 : 1;
+		int channels = recordChannel > 0 ? 2 : 1;
 		for (int j = 0; j < recordBuffer.length / channels; ++j) {
-			switch (decoderChannel) {
+			switch (recordChannel) {
 				case 1:
 					input.set(recordBuffer[2 * j]);
 					break;
@@ -629,7 +219,7 @@ public class MainActivity extends AppCompatActivity {
 				default:
 					input.set(recordBuffer[j]);
 			}
-			if (stft.push(input) && preview) {
+			if (stft.push(input)) {
 				process = true;
 				int stride = waterfallPlotBuffer.width;
 				waterfallPlotBuffer.line = (waterfallPlotBuffer.line + waterfallPlotBuffer.height / 2 - 1) % (waterfallPlotBuffer.height / 2);
@@ -662,7 +252,7 @@ public class MainActivity extends AppCompatActivity {
 		int stride = waterfallPlotBuffer.width;
 		waterfallPlotBuffer.line = (waterfallPlotBuffer.line + waterfallPlotBuffer.height / 2 - 1) % (waterfallPlotBuffer.height / 2);
 		int line = stride * waterfallPlotBuffer.line;
-		int channels = decoderChannel > 0 ? 2 : 1;
+		int channels = recordChannel > 0 ? 2 : 1;
 		int samples = recordBuffer.length / channels;
 		int spread = 2;
 		Arrays.fill(waterfallPlotBuffer.pixels, line, line + stride, 0);
@@ -698,12 +288,82 @@ public class MainActivity extends AppCompatActivity {
 			storeBitmap(Bitmap.createBitmap(imageBuffer.pixels, imageBuffer.width, imageBuffer.height, Bitmap.Config.ARGB_8888));
 	}
 
+	private void initAudioRecord() {
+		boolean rateChanged = true;
+		if (audioRecord != null) {
+			rateChanged = audioRecord.getSampleRate() != recordRate;
+			boolean channelChanged = audioRecord.getChannelCount() != (recordChannel == 0 ? 1 : 2);
+			boolean sourceChanged = audioRecord.getAudioSource() != audioSource;
+			boolean formatChanged = audioRecord.getAudioFormat() != audioFormat;
+			if (!rateChanged && !channelChanged && !sourceChanged && !formatChanged)
+				return;
+			stopListening();
+			audioRecord.release();
+			audioRecord = null;
+		}
+		int channelConfig = AudioFormat.CHANNEL_IN_MONO;
+		int channelCount = 1;
+		if (recordChannel != 0) {
+			channelCount = 2;
+			channelConfig = AudioFormat.CHANNEL_IN_STEREO;
+		}
+		int sampleSize = audioFormat == AudioFormat.ENCODING_PCM_FLOAT ? 4 : 2;
+		int frameSize = sampleSize * channelCount;
+		int readsPerSecond = 50;
+		int bufferSize = Integer.highestOneBit(recordRate) * frameSize;
+		int frameCount = recordRate / readsPerSecond;
+		int bufferCount = frameCount * channelCount;
+		recordBuffer = new float[bufferCount];
+		shortBuffer = audioFormat == AudioFormat.ENCODING_PCM_FLOAT ? null : new short[bufferCount];
+		try {
+			audioRecord = new AudioRecord(audioSource, recordRate, channelConfig, audioFormat, bufferSize);
+			if (audioRecord.getState() == AudioRecord.STATE_INITIALIZED) {
+				audioRecord.setRecordPositionUpdateListener(recordListener);
+				audioRecord.setPositionNotificationPeriod(frameCount);
+				if (rateChanged) {
+					decoder = new Decoder(scopeBuffer, imageBuffer, getString(R.string.raw_mode), recordRate);
+					decoder.setMode(currentMode);
+					stft = new ShortTimeFourierTransform(recordRate / binWidthHz, 3);
+				}
+				startListening();
+			} else {
+				audioRecord.release();
+				audioRecord = null;
+				setStatus(R.string.audio_init_failed);
+			}
+		} catch (IllegalArgumentException e) {
+			setStatus(R.string.audio_setup_failed);
+		} catch (SecurityException e) {
+			setStatus(R.string.audio_permission_denied);
+		}
+	}
+
+	private void startListening() {
+		if (audioRecord != null) {
+			audioRecord.startRecording();
+			if (audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+				if (shortBuffer == null)
+					audioRecord.read(recordBuffer, 0, recordBuffer.length, AudioRecord.READ_BLOCKING);
+				else
+					audioRecord.read(shortBuffer, 0, recordBuffer.length, AudioRecord.READ_BLOCKING);
+				setStatus(R.string.listening);
+			} else {
+				setStatus(R.string.audio_recording_error);
+			}
+		}
+	}
+
+	private void stopListening() {
+		if (audioRecord != null)
+			audioRecord.stop();
+	}
+
 	private void setRecordRate(int newSampleRate) {
 		if (recordRate == newSampleRate)
 			return;
 		recordRate = newSampleRate;
 		updateRecordRateMenu();
-		startListening();
+		initAudioRecord();
 	}
 
 	private void setRecordChannel(int newChannelSelect) {
@@ -711,7 +371,7 @@ public class MainActivity extends AppCompatActivity {
 			return;
 		recordChannel = newChannelSelect;
 		updateRecordChannelMenu();
-		startListening();
+		initAudioRecord();
 	}
 
 	private void setAudioSource(int newAudioSource) {
@@ -719,7 +379,7 @@ public class MainActivity extends AppCompatActivity {
 			return;
 		audioSource = newAudioSource;
 		updateAudioSourceMenu();
-		startListening();
+		initAudioRecord();
 	}
 
 	private void setAudioFormat(int newAudioFormat) {
@@ -727,7 +387,7 @@ public class MainActivity extends AppCompatActivity {
 			return;
 		audioFormat = newAudioFormat;
 		updateAudioFormatMenu();
-		startListening();
+		initAudioRecord();
 	}
 
 	private void setShowSpectrogram(boolean newShowSpectrogram) {
@@ -827,21 +487,11 @@ public class MainActivity extends AppCompatActivity {
 	@Override
 	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-		if (requestCode != permissionID) return;
-		for (int i = 0; i < permissions.length; ++i) {
-			if (!permissions[i].equals(Manifest.permission.RECORD_AUDIO)) continue;
-			if (i < grantResults.length && grantResults[i] == PackageManager.PERMISSION_GRANTED)
-				startListening();
-			else if (!fileMode && !captureMode)
-				setStatus(R.string.audio_permission_denied);
-		}
-	}
-
-	private void requestMicrophone() {
-		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-			startListening();
-		else
-			ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.RECORD_AUDIO }, permissionID);
+		if (requestCode != permissionID)
+			return;
+		for (int i = 0; i < permissions.length; ++i)
+			if (permissions[i].equals(Manifest.permission.RECORD_AUDIO) && grantResults[i] == PackageManager.PERMISSION_GRANTED)
+				initAudioRecord();
 	}
 
 	@Override
@@ -854,13 +504,6 @@ public class MainActivity extends AppCompatActivity {
 		state.putBoolean("autoSave", autoSave);
 		state.putBoolean("showSpectrogram", showSpectrogram);
 		state.putString("language", language);
-		state.putBoolean("fileMode", fileMode);
-		state.putBoolean("captureMode", captureMode);
-		state.putBoolean("turboDecode", turboDecode);
-		state.putString("selectedFile", selectedFile == null ? null : selectedFile.toString());
-		state.putString("selectedFileName", selectedFileName);
-		state.putString("selectedFileType", selectedFileType == null ? null : selectedFileType.name());
-		state.putBoolean("fileNoticePending", fileNoticePending);
 		super.onSaveInstanceState(state);
 	}
 
@@ -874,7 +517,6 @@ public class MainActivity extends AppCompatActivity {
 		edit.putInt("audioFormat", audioFormat);
 		edit.putBoolean("autoSave", autoSave);
 		edit.putBoolean("showSpectrogram", showSpectrogram);
-		edit.putBoolean("turboDecode", turboDecode);
 		edit.putString("language", language);
 		edit.apply();
 	}
@@ -897,7 +539,6 @@ public class MainActivity extends AppCompatActivity {
 			audioFormat = pref.getInt("audioFormat", defaultAudioFormat);
 			autoSave = pref.getBoolean("autoSave", defaultAutoSave);
 			showSpectrogram = pref.getBoolean("showSpectrogram", defaultShowSpectrogram);
-			turboDecode = pref.getBoolean("turboDecode", false);
 			language = pref.getString("language", defaultLanguage);
 		} else {
 			AppCompatDelegate.setDefaultNightMode(state.getInt("nightMode", AppCompatDelegate.getDefaultNightMode()));
@@ -908,15 +549,6 @@ public class MainActivity extends AppCompatActivity {
 			autoSave = state.getBoolean("autoSave", defaultAutoSave);
 			showSpectrogram = state.getBoolean("showSpectrogram", defaultShowSpectrogram);
 			language = state.getString("language", defaultLanguage);
-			fileMode = state.getBoolean("fileMode");
-			captureMode = state.getBoolean("captureMode") && Build.VERSION.SDK_INT >= 29;
-			turboDecode = state.getBoolean("turboDecode");
-			String uri = state.getString("selectedFile");
-			selectedFile = uri == null ? null : Uri.parse(uri);
-			selectedFileName = state.getString("selectedFileName");
-			String fileType = state.getString("selectedFileType");
-			selectedFileType = fileType == null ? null : AudioFileReaders.Type.valueOf(fileType);
-			fileNoticePending = state.getBoolean("fileNoticePending");
 		}
 		super.onCreate(state);
 		setLanguage(language);
@@ -935,12 +567,13 @@ public class MainActivity extends AppCompatActivity {
 		createScope(config);
 		createWaterfallPlot(config);
 		createPeakMeter();
-		audioSessions = new AudioSessionManager(audioListener);
-		bindInputControls();
-		if (captureMode) setStatus(R.string.capture_stopped);
-		ArrayList<String> permissions = new ArrayList<>();
-		if (!fileMode && !captureMode && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+		List<String> permissions = new ArrayList<>();
+		if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
 			permissions.add(Manifest.permission.RECORD_AUDIO);
+			setStatus(R.string.audio_permission_denied);
+		} else {
+			initAudioRecord();
+		}
 		if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
 			permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
 		if (!permissions.isEmpty())
@@ -965,7 +598,6 @@ public class MainActivity extends AppCompatActivity {
 		updateAudioFormatMenu();
 		updateWaterfallPlotMenu();
 		updateAutoSaveMenu();
-		updateInputControls();
 		return true;
 	}
 
@@ -1228,11 +860,10 @@ public class MainActivity extends AppCompatActivity {
 		int screenWidthDp = config.screenWidthDp;
 		int screenHeightDp = config.screenHeightDp;
 		int waterfallPlotHeightDp = 64;
-		int topFunctionBarHeightDp = 48;
 		if (config.orientation == Configuration.ORIENTATION_LANDSCAPE)
 			screenWidthDp /= 2;
 		else
-			screenHeightDp -= (waterfallPlotHeightDp + topFunctionBarHeightDp);
+			screenHeightDp -= waterfallPlotHeightDp;
 		int actionBarHeightDp = 64;
 		screenHeightDp -= actionBarHeightDp;
 		int width = scopeBuffer.width;
@@ -1270,14 +901,12 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	public void onConfigurationChanged(@NonNull Configuration config) {
-		dismissFileNotice();
 		super.onConfigurationChanged(config);
 		setContentView(config.orientation == Configuration.ORIENTATION_LANDSCAPE ? R.layout.activity_main_land : R.layout.activity_main);
 		handleInsets();
 		createScope(config);
 		createWaterfallPlot(config);
 		createPeakMeter();
-		bindInputControls();
 	}
 
 	private void showTextPage(String message) {
@@ -1368,34 +997,14 @@ public class MainActivity extends AppCompatActivity {
 
 	@Override
 	protected void onResume() {
-		super.onResume();
-		resumed = true;
-		if (captureMode && decoder != null) processScope();
 		startListening();
-		if (fileMode && selectedFile != null && selectedFileType == null && pendingFileInspection == null)
-			inspectSelectedFile();
-		showFileNotice();
+		super.onResume();
 	}
 
 	@Override
 	protected void onPause() {
-		resumed = false;
-		boolean wasPlaying = filePlaying;
-		// A bound foreground service keeps playback capture alive while another app plays.
-		if (!captureMode) stopListening();
-		if (wasPlaying) setStatus(R.string.audio_file_stopped);
+		stopListening();
 		storeSettings();
 		super.onPause();
-	}
-
-	@Override
-	protected void onDestroy() {
-		cancelFileInspection();
-		fileInspector.shutdownNow();
-		dismissFileNotice();
-		audioSessions.release();
-		stopCapture();
-		audioUi.removeCallbacksAndMessages(null);
-		super.onDestroy();
 	}
 }

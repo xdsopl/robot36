@@ -42,7 +42,7 @@ public class WavFileReaderTest {
 	private float[] decode(byte[] wav, int samples) throws IOException {
 		try (PcmFileReader reader = WavFileReader.open(new ByteArrayInputStream(wav))) {
 			float[] pcm = new float[samples];
-			assertEquals(samples / reader.getFormat().getChannels(), reader.read(pcm));
+			assertEquals(samples / reader.getChannels(), reader.read(pcm));
 			assertEquals(0, reader.read(new float[4]));
 			return pcm;
 		}
@@ -83,8 +83,8 @@ public class WavFileReaderTest {
 			@Override public synchronized int read(byte[] b, int off, int len) { return super.read(b, off, Math.min(3, len)); }
 		};
 		try (PcmFileReader reader = WavFileReader.open(slow)) {
-			assertEquals(32000, reader.getFormat().getSampleRate());
-			assertEquals(2, reader.getFormat().getChannels());
+			assertEquals(32000, reader.getSampleRate());
+			assertEquals(2, reader.getChannels());
 			float[] pcm = new float[4];
 			assertEquals(2, reader.read(pcm));
 			Arrays.fill(pcm, Float.NaN);

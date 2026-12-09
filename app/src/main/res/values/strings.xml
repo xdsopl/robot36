@@ -82,32 +82,18 @@
 	<string name="disable">Disable</string>
 	<string name="close">Close</string>
 	<string name="privacy_policy">Privacy Policy</string>
-	<string name="audio_file_source" translatable="false">Audio File Source</string>
 	<string name="playback_capture" translatable="false">Playback Capture</string>
-	<string name="capture_authorizing">Awaiting capture permission</string>
-	<string name="capture_starting">Starting audio capture</string>
 	<string name="capture_listening">Capturing internal audio</string>
-	<string name="capture_stopped">Capture stopped</string>
 	<string name="capture_permission_denied">Audio capture was not authorized</string>
 	<string name="capture_error">Cannot capture internal audio</string>
 	<string name="capture_stop">Stop audio capture</string>
 	<string name="capture_notification_channel">Internal audio capture</string>
 	<string name="capture_notification_text">Decoding audio from apps that allow capture</string>
-	<string name="select_audio_file">Please select audio file</string>
-	<string name="unload_audio_file">Unload audio file</string>
-	<string name="play_audio_file">Play and decode audio file</string>
-	<string name="stop_audio_file">Stop audio file</string>
-	<string name="audio_file_ready">File ready — press Play to decode</string>
-	<string name="audio_file_opening">Opening audio file</string>
 	<string name="audio_file_playing">Playing audio file</string>
 	<string name="audio_file_decoding">Decoding audio file</string>
 	<string name="audio_file_completed">Audio file finished</string>
-	<string name="audio_file_stopped">File stopped — Play restarts from the beginning</string>
 	<string name="audio_file_error">Cannot read or play audio file</string>
 	<string name="audio_file_lossy_notice">Lossy audio compression may cause SSTV image noise, color errors, or decoding failures. Prefer the original WAV recording.</string>
-	<string name="play_or_stop_audio_file" translatable="false">Play or stop audio file</string>
-	<string name="turbo_decode" translatable="false">Turbo</string>
-	<string name="turbo_decode_description">Turbo: fast decode </string>
 	<string name="privacy_policy_text"><![CDATA[
 <p><h1>Privacy Policy</h1></p>
 <p><h5>Microphone Access</h5>
