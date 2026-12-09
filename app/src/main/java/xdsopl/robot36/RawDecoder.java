@@ -6,7 +6,7 @@ Copyright 2024 Ahmet Inan <xdsopl@gmail.com>
 
 package xdsopl.robot36;
 
-public class RawDecoder extends BaseMode {
+public class RawDecoder implements Mode {
 	private final ExponentialMovingAverage lowPassFilter;
 	private final int smallPictureMaxSamples;
 	private final int mediumPictureMaxSamples;
@@ -29,7 +29,7 @@ public class RawDecoder extends BaseMode {
 	}
 
 	@Override
-	public int getVISCode() {
+	public int getCode() {
 		return -1;
 	}
 
@@ -44,7 +44,7 @@ public class RawDecoder extends BaseMode {
 	}
 
 	@Override
-	public int getFirstPixelSampleIndex() {
+	public int getBegin() {
 		return 0;
 	}
 
@@ -59,7 +59,7 @@ public class RawDecoder extends BaseMode {
 	}
 
 	@Override
-	public void resetState() {
+	public void reset() {
 	}
 
 	@Override

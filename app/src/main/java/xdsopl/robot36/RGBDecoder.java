@@ -6,7 +6,7 @@ Copyright 2024 Ahmet Inan <xdsopl@gmail.com>
 
 package xdsopl.robot36;
 
-public class RGBDecoder extends BaseMode {
+public class RGBDecoder implements Mode {
 	private final ExponentialMovingAverage lowPassFilter;
 	private final int horizontalPixels;
 	private final int verticalPixels;
@@ -51,7 +51,7 @@ public class RGBDecoder extends BaseMode {
 	}
 
 	@Override
-	public int getVISCode() {
+	public int getCode() {
 		return code;
 	}
 
@@ -66,7 +66,7 @@ public class RGBDecoder extends BaseMode {
 	}
 
 	@Override
-	public int getFirstPixelSampleIndex() {
+	public int getBegin() {
 		return beginSamples;
 	}
 
@@ -81,7 +81,7 @@ public class RGBDecoder extends BaseMode {
 	}
 
 	@Override
-	public void resetState() {
+	public void reset() {
 	}
 
 	@Override

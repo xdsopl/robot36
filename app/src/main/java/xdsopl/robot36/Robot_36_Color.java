@@ -6,7 +6,7 @@ Copyright 2024 Ahmet Inan <xdsopl@gmail.com>
 
 package xdsopl.robot36;
 
-public class Robot_36_Color extends BaseMode {
+public class Robot_36_Color implements Mode {
 	private final ExponentialMovingAverage lowPassFilter;
 	private final int horizontalPixels;
 	private final int verticalPixels;
@@ -59,7 +59,7 @@ public class Robot_36_Color extends BaseMode {
 	}
 
 	@Override
-	public int getVISCode() {
+	public int getCode() {
 		return 8;
 	}
 
@@ -74,7 +74,7 @@ public class Robot_36_Color extends BaseMode {
 	}
 
 	@Override
-	public int getFirstPixelSampleIndex() {
+	public int getBegin() {
 		return beginSamples;
 	}
 
@@ -89,7 +89,7 @@ public class Robot_36_Color extends BaseMode {
 	}
 
 	@Override
-	public void resetState() {
+	public void reset() {
 		lastEven = false;
 	}
 

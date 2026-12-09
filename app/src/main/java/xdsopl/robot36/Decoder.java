@@ -39,7 +39,6 @@ public class Decoder {
 	private final int visCodeBitSamples;
 	private final int visCodeSamples;
 	private final Mode rawMode;
-	private final Mode hfFaxMode;
 	private final ArrayList<Mode> syncPulse5msModes;
 	private final ArrayList<Mode> syncPulse9msModes;
 	private final ArrayList<Mode> syncPulse20msModes;
@@ -99,7 +98,6 @@ public class Decoder {
 		double scanLineToleranceSeconds = 0.001;
 		scanLineToleranceSamples = (int) Math.round(scanLineToleranceSeconds * sampleRate);
 		rawMode = new RawDecoder(rawName, sampleRate);
-		hfFaxMode = new HFFax(sampleRate);
 		Mode robot36 = new Robot_36_Color(sampleRate);
 		currentMode = robot36;
 		currentScanLineSamples = robot36.getScanLineSamples();
@@ -162,7 +160,7 @@ public class Decoder {
 
 	private Mode findMode(ArrayList<Mode> modes, int code) {
 		for (Mode mode : modes)
-			if (mode.getVISCode() == code)
+			if (mode.getCode() == code)
 				return mode;
 		return null;
 	}
@@ -337,7 +335,7 @@ public class Decoder {
 		}
 		if (lockMode && mode != currentMode)
 			return false;
-		mode.resetState();
+		mode.reset();
 		imageBuffer.width = mode.getWidth();
 		imageBuffer.height = mode.getHeight();
 		imageBuffer.line = 0;
@@ -351,29 +349,29 @@ public class Decoder {
 		for (int i = 0; i < pulses.length; ++i)
 			pulses[i] = oldestSyncPulseIndex + i * currentScanLineSamples;
 		Arrays.fill(lines, currentScanLineSamples);
-		shiftSamples(lastSyncPulseIndex + mode.getFirstPixelSampleIndex());
+		shiftSamples(lastSyncPulseIndex + mode.getBegin());
 		drawLines(0xff00ff00, 8);
 		drawLines(0xff000000, 10);
 		return true;
 	}
 
-	private boolean processSyncPulse(ArrayList<Mode> modes, float[] freqOffs, int[] syncIndexes, int[] lineLengths, int latestSyncIndex) {
-		for (int i = 1; i < syncIndexes.length; ++i)
-			syncIndexes[i - 1] = syncIndexes[i];
-		syncIndexes[syncIndexes.length - 1] = latestSyncIndex;
-		for (int i = 1; i < lineLengths.length; ++i)
-			lineLengths[i - 1] = lineLengths[i];
-		lineLengths[lineLengths.length - 1] = syncIndexes[syncIndexes.length - 1] - syncIndexes[syncIndexes.length - 2];
+	private boolean processSyncPulse(ArrayList<Mode> modes, float[] freqOffs, int[] pulses, int[] lines, int index) {
+		for (int i = 1; i < pulses.length; ++i)
+			pulses[i - 1] = pulses[i];
+		pulses[pulses.length - 1] = index;
+		for (int i = 1; i < lines.length; ++i)
+			lines[i - 1] = lines[i];
+		lines[lines.length - 1] = pulses[pulses.length - 1] - pulses[pulses.length - 2];
 		for (int i = 1; i < freqOffs.length; ++i)
 			freqOffs[i - 1] = freqOffs[i];
-		freqOffs[syncIndexes.length - 1] = demodulator.frequencyOffset;
-		if (lineLengths[0] == 0)
+		freqOffs[pulses.length - 1] = demodulator.frequencyOffset;
+		if (lines[0] == 0)
 			return false;
-		double mean = scanLineMean(lineLengths);
+		double mean = scanLineMean(lines);
 		int scanLineSamples = (int) Math.round(mean);
 		if (scanLineSamples < scanLineMinSamples || scanLineSamples > scratchBuffer.length)
 			return false;
-		if (scanLineStdDev(lineLengths, mean) > scanLineToleranceSamples)
+		if (scanLineStdDev(lines, mean) > scanLineToleranceSamples)
 			return false;
 		boolean pictureChanged = false;
 		if (lockMode || imageBuffer.line >= 0 && imageBuffer.line < imageBuffer.height) {
@@ -384,7 +382,7 @@ public class Decoder {
 			currentMode = detectMode(modes, scanLineSamples);
 			pictureChanged = currentMode != prevMode
 				|| Math.abs(currentScanLineSamples - scanLineSamples) > scanLineToleranceSamples
-				|| Math.abs(lastSyncPulseIndex + scanLineSamples - syncIndexes[syncIndexes.length - 1]) > syncPulseToleranceSamples;
+				|| Math.abs(lastSyncPulseIndex + scanLineSamples - pulses[pulses.length - 1]) > syncPulseToleranceSamples;
 		}
 		if (pictureChanged) {
 			drawLines(0xff000000, 10);
@@ -392,24 +390,23 @@ public class Decoder {
 			drawLines(0xff000000, 10);
 		}
 		float frequencyOffset = (float) frequencyOffsetMean(freqOffs);
-		if (syncIndexes[0] >= scanLineSamples && pictureChanged) {
-			int endPulse = syncIndexes[0];
+		if (pulses[0] >= scanLineSamples && pictureChanged) {
+			int endPulse = pulses[0];
 			int extrapolate = endPulse / scanLineSamples;
 			int firstPulse = endPulse - extrapolate * scanLineSamples;
 			for (int pulseIndex = firstPulse; pulseIndex < endPulse; pulseIndex += scanLineSamples)
 				copyLines(currentMode.decodeScanLine(pixelBuffer, scratchBuffer, scanLineBuffer, scopeBuffer.width, pulseIndex, scanLineSamples, frequencyOffset));
 		}
-		for (int i = pictureChanged ? 0 : lineLengths.length - 1; i < lineLengths.length; ++i)
-			copyLines(currentMode.decodeScanLine(pixelBuffer, scratchBuffer, scanLineBuffer, scopeBuffer.width, syncIndexes[i], lineLengths[i], frequencyOffset));
-		lastSyncPulseIndex = syncIndexes[syncIndexes.length - 1];
+		for (int i = pictureChanged ? 0 : lines.length - 1; i < lines.length; ++i)
+			copyLines(currentMode.decodeScanLine(pixelBuffer, scratchBuffer, scanLineBuffer, scopeBuffer.width, pulses[i], lines[i], frequencyOffset));
+		lastSyncPulseIndex = pulses[pulses.length - 1];
 		currentScanLineSamples = scanLineSamples;
 		lastFrequencyOffset = frequencyOffset;
-		shiftSamples(lastSyncPulseIndex + currentMode.getFirstPixelSampleIndex());
+		shiftSamples(lastSyncPulseIndex + currentMode.getBegin());
 		return true;
 	}
 
 	public boolean process(float[] recordBuffer, int channelSelect) {
-		boolean newLinesPresent = false;
 		boolean syncPulseDetected = demodulator.process(recordBuffer, channelSelect);
 		int syncPulseIndex = currentSample + demodulator.syncPulseOffset;
 		int channels = channelSelect > 0 ? 2 : 1;
@@ -423,28 +420,25 @@ public class Decoder {
 		if (syncPulseDetected) {
 			switch (demodulator.syncPulseWidth) {
 				case FiveMilliSeconds:
-					newLinesPresent = processSyncPulse(syncPulse5msModes, last5msFrequencyOffsets, last5msSyncPulses, last5msScanLines, syncPulseIndex);
-					break;
+					return processSyncPulse(syncPulse5msModes, last5msFrequencyOffsets, last5msSyncPulses, last5msScanLines, syncPulseIndex);
 				case NineMilliSeconds:
 					leaderBreakIndex = syncPulseIndex;
-					newLinesPresent = processSyncPulse(syncPulse9msModes, last9msFrequencyOffsets, last9msSyncPulses, last9msScanLines, syncPulseIndex);
-					break;
+					return processSyncPulse(syncPulse9msModes, last9msFrequencyOffsets, last9msSyncPulses, last9msScanLines, syncPulseIndex);
 				case TwentyMilliSeconds:
 					leaderBreakIndex = syncPulseIndex;
-					newLinesPresent = processSyncPulse(syncPulse20msModes, last20msFrequencyOffsets, last20msSyncPulses, last20msScanLines, syncPulseIndex);
-					break;
+					return processSyncPulse(syncPulse20msModes, last20msFrequencyOffsets, last20msSyncPulses, last20msScanLines, syncPulseIndex);
 				default:
-					break;
+					return false;
 			}
-		} else if (handleHeader()) {
-			newLinesPresent = true;
-		} else if (currentSample > lastSyncPulseIndex + (currentScanLineSamples * 5) / 4) {
+		}
+		if (handleHeader())
+			return true;
+		if (currentSample > lastSyncPulseIndex + (currentScanLineSamples * 5) / 4) {
 			copyLines(currentMode.decodeScanLine(pixelBuffer, scratchBuffer, scanLineBuffer, scopeBuffer.width, lastSyncPulseIndex, currentScanLineSamples, lastFrequencyOffset));
 			lastSyncPulseIndex += currentScanLineSamples;
-			newLinesPresent = true;
+			return true;
 		}
-
-		return newLinesPresent;
+		return false;
 	}
 
 	/**
@@ -482,8 +476,6 @@ public class Decoder {
 			mode = findMode(syncPulse9msModes, name);
 		if (mode == null)
 			mode = findMode(syncPulse20msModes, name);
-		if (mode == null && hfFaxMode.getName().equals(name))
-			mode = hfFaxMode;
 		if (mode == currentMode) {
 			lockMode = true;
 			return;
