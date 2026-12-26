@@ -25,6 +25,10 @@ When the file ends, the decoder completes the last image, which is saved if auto
 
 Prefer WAV or FLAC: MP3 is lossy and can cause noise, color errors or failed decoding.
 
+## Lock Mode
+
+Locking a mode keeps the decoder on it and ignores all others. The lock is not saved on purpose: Robot36 always starts in Auto Mode, as a forgotten lock would look like a broken decoder.
+
 ## Audio Line-Level to Microphone-Level Converter
 Decoding SSTV signals is more reliable with a clean input. Using a direct cable connection instead of acoustic coupling avoids echo, distortion, and environmental noise.
 
