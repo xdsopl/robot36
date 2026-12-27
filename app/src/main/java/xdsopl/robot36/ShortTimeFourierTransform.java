@@ -17,6 +17,10 @@ public class ShortTimeFourierTransform {
 
 	ShortTimeFourierTransform(int length, int overlap) {
 		fft = new FastFourierTransform(length);
+		if (overlap < 1)
+			throw new IllegalArgumentException("Overlap must be positive, but was: " + overlap);
+		if (length * overlap < 3)
+			throw new IllegalArgumentException("Window length must be at least 3, but was: " + length * overlap);
 		prev = new Complex[length * overlap];
 		for (int i = 0; i < length * overlap; ++i)
 			prev[i] = new Complex();
