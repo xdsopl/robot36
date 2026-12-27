@@ -238,6 +238,13 @@ public class MainActivity extends AppCompatActivity {
 		return argb(4 * v, t, 1 - Math.abs(t), -t);
 	}
 
+	private ShortTimeFourierTransform createTransform(int rate) {
+		int length = rate / binWidthHz;
+		// Each filter spans about two bins, so short bursts can get lost without the half length hop.
+		int hop = length % 2 == 0 ? length / 2 : length;
+		return new ShortTimeFourierTransform(length, 3, hop);
+	}
+
 	private void processSpectrogram() {
 		boolean process = false;
 		int channels = channelSelect > 0 ? 2 : 1;
@@ -368,7 +375,7 @@ public class MainActivity extends AppCompatActivity {
 				if (rateChanged) {
 					decoder = new Decoder(scopeBuffer, imageBuffer, getString(R.string.raw_mode), recordRate);
 					decoder.setMode(currentMode);
-					stft = new ShortTimeFourierTransform(recordRate / binWidthHz, 3);
+					stft = createTransform(recordRate);
 				}
 				startListening();
 			} else {
@@ -471,7 +478,7 @@ public class MainActivity extends AppCompatActivity {
 		recordBuffer = new float[frameCount * channels];
 		decoder = new Decoder(scopeBuffer, imageBuffer, getString(R.string.raw_mode), rate);
 		decoder.setMode(currentMode);
-		stft = new ShortTimeFourierTransform(rate / binWidthHz, 3);
+		stft = createTransform(rate);
 		updateAudioSourceMenu();
 		if (turbo) {
 			setStatus(R.string.audio_file_decoding);
