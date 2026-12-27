@@ -20,7 +20,7 @@ public class FastFourierTransformTest {
 
 	@Test
 	public void matchesDirectTransform() {
-		for (int length : new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 21, 25, 27, 32, 35, 49, 64, 420, 800}) {
+		for (int length : new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21, 25, 27, 29, 32, 35, 49, 64, 121, 143, 420, 800, 1102}) {
 			Complex[] input = zeros(length), forward = zeros(length), backward = zeros(length);
 			for (int i = 0; i < length; ++i)
 				input[i].set((float) Math.sin(i * i + 1), (float) Math.cos(3 * i * i));

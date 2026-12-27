@@ -9,39 +9,28 @@ package xdsopl.robot36;
 public class FastFourierTransform {
 	private static final float COS_1_3 = cos(1, 3);
 	private static final float SIN_1_3 = sin(1, 3);
-	private static final float COS_1_5 = cos(1, 5);
-	private static final float SIN_1_5 = sin(1, 5);
-	private static final float COS_2_5 = cos(2, 5);
-	private static final float SIN_2_5 = sin(2, 5);
-	private static final float COS_1_7 = cos(1, 7);
-	private static final float SIN_1_7 = sin(1, 7);
-	private static final float COS_2_7 = cos(2, 7);
-	private static final float SIN_2_7 = sin(2, 7);
-	private static final float COS_3_7 = cos(3, 7);
-	private static final float SIN_3_7 = sin(3, 7);
 
 	private final Complex[] tf;
-	private final Complex tmpA, tmpB, tmpC, tmpD, tmpE, tmpF, tmpG, tmpH, tmpI, tmpJ, tmpK, tmpL, tmpM;
-	private final Complex tin0, tin1, tin2, tin3, tin4, tin5, tin6;
+	private final Complex tmpA, tmpB, tmpC, tmpD;
+	private final Complex tin0, tin1, tin2, tin3;
+	private final Complex[] tinP;
 
 	FastFourierTransform(int length) {
+		if (length < 1)
+			throw new IllegalArgumentException("Transform length must be positive, but was: " + length);
 		int rest = length;
+		for (int prime : new int[]{2, 3})
+			while (rest % prime == 0)
+				rest /= prime;
+		int largest = 1;
 		while (rest > 1) {
-			if (rest % 2 == 0)
-				rest /= 2;
-			else if (rest % 3 == 0)
-				rest /= 3;
-			else if (rest % 5 == 0)
-				rest /= 5;
-			else if (rest % 7 == 0)
-				rest /= 7;
-			else
-				break;
+			largest = primeFactor(rest);
+			while (rest % largest == 0)
+				rest /= largest;
 		}
-		if (rest != 1)
-			throw new IllegalArgumentException(
-				"Transform length must be a composite of 2, 3, 5 and 7, but was: "
-				+ length);
+		tinP = new Complex[largest];
+		for (int i = 0; i < largest; ++i)
+			tinP[i] = new Complex();
 		tf = new Complex[length];
 		for (int i = 0; i < length; ++i) {
 			double x = -(2.0 * Math.PI * i) / length;
@@ -53,22 +42,17 @@ public class FastFourierTransform {
 		tmpB = new Complex();
 		tmpC = new Complex();
 		tmpD = new Complex();
-		tmpE = new Complex();
-		tmpF = new Complex();
-		tmpG = new Complex();
-		tmpH = new Complex();
-		tmpI = new Complex();
-		tmpJ = new Complex();
-		tmpK = new Complex();
-		tmpL = new Complex();
-		tmpM = new Complex();
 		tin0 = new Complex();
 		tin1 = new Complex();
 		tin2 = new Complex();
 		tin3 = new Complex();
-		tin4 = new Complex();
-		tin5 = new Complex();
-		tin6 = new Complex();
+	}
+
+	private static int primeFactor(int n) {
+		for (int p = 5; p <= n / p; p += 2)
+			if (n % p == 0)
+				return p;
+		return n;
 	}
 
 	private boolean isPowerOfTwo(int n) {
@@ -200,130 +184,55 @@ public class FastFourierTransform {
 		}
 	}
 
-	private void fwd5(Complex out0, Complex out1, Complex out2, Complex out3, Complex out4,
-			Complex in0, Complex in1, Complex in2, Complex in3, Complex in4) {
-		tmpA.set(in1).add(in4);
-		tmpB.set(in2).add(in3);
-		tmpC.set(in1.imag - in4.imag, in4.real - in1.real);
-		tmpD.set(in2.imag - in3.imag, in3.real - in2.real);
-		tmpF.set(tmpA).mul(COS_1_5).add(tmpE.set(tmpB).mul(COS_2_5));
-		tmpG.set(tmpC).mul(SIN_1_5).add(tmpE.set(tmpD).mul(SIN_2_5));
-		tmpH.set(tmpA).mul(COS_2_5).add(tmpE.set(tmpB).mul(COS_1_5));
-		tmpI.set(tmpC).mul(SIN_2_5).sub(tmpE.set(tmpD).mul(SIN_1_5));
-		out0.set(in0).add(tmpA).add(tmpB);
-		out1.set(in0).add(tmpF).add(tmpG);
-		out2.set(in0).add(tmpH).add(tmpI);
-		out3.set(in0).add(tmpH).sub(tmpI);
-		out4.set(in0).add(tmpF).sub(tmpG);
-	}
-
-	private void radix5(Complex[] out, Complex[] in, int O, int I, int N, int S, boolean F) {
-		if (N == 5) {
-			if (F)
-				fwd5(out[O], out[O + 1], out[O + 2], out[O + 3], out[O + 4],
-					in[I], in[I + S], in[I + 2 * S], in[I + 3 * S], in[I + 4 * S]);
-			else
-				fwd5(out[O], out[O + 4], out[O + 3], out[O + 2], out[O + 1],
-					in[I], in[I + S], in[I + 2 * S], in[I + 3 * S], in[I + 4 * S]);
-		} else {
-			int Q = N / 5;
-			dit(out, in, O, I, Q, 5 * S, F);
-			dit(out, in, O + Q, I + S, Q, 5 * S, F);
-			dit(out, in, O + 2 * Q, I + 2 * S, Q, 5 * S, F);
-			dit(out, in, O + 3 * Q, I + 3 * S, Q, 5 * S, F);
-			dit(out, in, O + 4 * Q, I + 4 * S, Q, 5 * S, F);
-			for (int k0 = O, k1 = O + Q, k2 = O + 2 * Q, k3 = O + 3 * Q, k4 = O + 4 * Q, l1 = 0, l2 = 0, l3 = 0, l4 = 0;
-					k0 < O + Q; ++k0, ++k1, ++k2, ++k3, ++k4, l1 += S, l2 += 2 * S, l3 += 3 * S, l4 += 4 * S) {
-				tin1.set(tf[l1]);
-				tin2.set(tf[l2]);
-				tin3.set(tf[l3]);
-				tin4.set(tf[l4]);
-				if (!F) {
-					tin1.conj();
-					tin2.conj();
-					tin3.conj();
-					tin4.conj();
-				}
-				tin0.set(out[k0]);
-				tin1.mul(out[k1]);
-				tin2.mul(out[k2]);
-				tin3.mul(out[k3]);
-				tin4.mul(out[k4]);
-				if (F)
-					fwd5(out[k0], out[k1], out[k2], out[k3], out[k4], tin0, tin1, tin2, tin3, tin4);
-				else
-					fwd5(out[k0], out[k4], out[k3], out[k2], out[k1], tin0, tin1, tin2, tin3, tin4);
+	private void dftP(Complex[] out, int O, int Q, int P, boolean F) {
+		int L = tf.length;
+		float real = tinP[0].real, imag = tinP[0].imag;
+		for (int i = 1, j = P - 1; i < j; ++i, --j) {
+			tmpA.set(tinP[i]).add(tinP[j]);
+			tmpB.set(tinP[i].imag - tinP[j].imag, tinP[j].real - tinP[i].real);
+			tinP[i].set(tmpA);
+			tinP[j].set(tmpB);
+			real += tmpA.real;
+			imag += tmpA.imag;
+		}
+		out[O].set(real, imag);
+		for (int k = 1; k <= P / 2; ++k) {
+			float evenReal = tinP[0].real, evenImag = tinP[0].imag;
+			float oddReal = 0, oddImag = 0;
+			int step = L / P * k;
+			for (int i = 1, j = P - 1, l = step; i < j; ++i, --j) {
+				float cos = tf[l].real, sin = -tf[l].imag;
+				evenReal += cos * tinP[i].real;
+				evenImag += cos * tinP[i].imag;
+				oddReal += sin * tinP[j].real;
+				oddImag += sin * tinP[j].imag;
+				l += step;
+				if (l >= L)
+					l -= L;
 			}
+			out[O + (F ? k : P - k) * Q].set(evenReal + oddReal, evenImag + oddImag);
+			out[O + (F ? P - k : k) * Q].set(evenReal - oddReal, evenImag - oddImag);
 		}
 	}
 
-	private void fwd7(Complex out0, Complex out1, Complex out2, Complex out3, Complex out4, Complex out5, Complex out6,
-			Complex in0, Complex in1, Complex in2, Complex in3, Complex in4, Complex in5, Complex in6) {
-		tmpA.set(in1).add(in6);
-		tmpB.set(in2).add(in5);
-		tmpC.set(in3).add(in4);
-		tmpD.set(in1.imag - in6.imag, in6.real - in1.real);
-		tmpE.set(in2.imag - in5.imag, in5.real - in2.real);
-		tmpF.set(in3.imag - in4.imag, in4.real - in3.real);
-		tmpH.set(tmpA).mul(COS_1_7).add(tmpG.set(tmpB).mul(COS_2_7)).add(tmpG.set(tmpC).mul(COS_3_7));
-		tmpI.set(tmpD).mul(SIN_1_7).add(tmpG.set(tmpE).mul(SIN_2_7)).add(tmpG.set(tmpF).mul(SIN_3_7));
-		tmpJ.set(tmpA).mul(COS_2_7).add(tmpG.set(tmpB).mul(COS_3_7)).add(tmpG.set(tmpC).mul(COS_1_7));
-		tmpK.set(tmpD).mul(SIN_2_7).sub(tmpG.set(tmpE).mul(SIN_3_7)).sub(tmpG.set(tmpF).mul(SIN_1_7));
-		tmpL.set(tmpA).mul(COS_3_7).add(tmpG.set(tmpB).mul(COS_1_7)).add(tmpG.set(tmpC).mul(COS_2_7));
-		tmpM.set(tmpD).mul(SIN_3_7).sub(tmpG.set(tmpE).mul(SIN_1_7)).add(tmpG.set(tmpF).mul(SIN_2_7));
-		out0.set(in0).add(tmpA).add(tmpB).add(tmpC);
-		out1.set(in0).add(tmpH).add(tmpI);
-		out2.set(in0).add(tmpJ).add(tmpK);
-		out3.set(in0).add(tmpL).add(tmpM);
-		out4.set(in0).add(tmpL).sub(tmpM);
-		out5.set(in0).add(tmpJ).sub(tmpK);
-		out6.set(in0).add(tmpH).sub(tmpI);
-	}
-
-	private void radix7(Complex[] out, Complex[] in, int O, int I, int N, int S, boolean F) {
-		if (N == 7) {
-			if (F)
-				fwd7(out[O], out[O + 1], out[O + 2], out[O + 3], out[O + 4], out[O + 5], out[O + 6],
-					in[I], in[I + S], in[I + 2 * S], in[I + 3 * S], in[I + 4 * S], in[I + 5 * S], in[I + 6 * S]);
-			else
-				fwd7(out[O], out[O + 6], out[O + 5], out[O + 4], out[O + 3], out[O + 2], out[O + 1],
-					in[I], in[I + S], in[I + 2 * S], in[I + 3 * S], in[I + 4 * S], in[I + 5 * S], in[I + 6 * S]);
+	private void radixP(Complex[] out, Complex[] in, int O, int I, int N, int S, int P, boolean F) {
+		if (N == P) {
+			for (int i = 0; i < P; ++i)
+				tinP[i].set(in[I + i * S]);
+			dftP(out, O, 1, P, F);
 		} else {
-			int Q = N / 7;
-			dit(out, in, O, I, Q, 7 * S, F);
-			dit(out, in, O + Q, I + S, Q, 7 * S, F);
-			dit(out, in, O + 2 * Q, I + 2 * S, Q, 7 * S, F);
-			dit(out, in, O + 3 * Q, I + 3 * S, Q, 7 * S, F);
-			dit(out, in, O + 4 * Q, I + 4 * S, Q, 7 * S, F);
-			dit(out, in, O + 5 * Q, I + 5 * S, Q, 7 * S, F);
-			dit(out, in, O + 6 * Q, I + 6 * S, Q, 7 * S, F);
-			for (int k0 = O, k1 = O + Q, k2 = O + 2 * Q, k3 = O + 3 * Q, k4 = O + 4 * Q, k5 = O + 5 * Q, k6 = O + 6 * Q, l1 = 0, l2 = 0, l3 = 0, l4 = 0, l5 = 0, l6 = 0;
-					k0 < O + Q; ++k0, ++k1, ++k2, ++k3, ++k4, ++k5, ++k6, l1 += S, l2 += 2 * S, l3 += 3 * S, l4 += 4 * S, l5 += 5 * S, l6 += 6 * S) {
-				tin1.set(tf[l1]);
-				tin2.set(tf[l2]);
-				tin3.set(tf[l3]);
-				tin4.set(tf[l4]);
-				tin5.set(tf[l5]);
-				tin6.set(tf[l6]);
-				if (!F) {
-					tin1.conj();
-					tin2.conj();
-					tin3.conj();
-					tin4.conj();
-					tin5.conj();
-					tin6.conj();
+			int Q = N / P;
+			for (int i = 0; i < P; ++i)
+				dit(out, in, O + i * Q, I + i * S, Q, P * S, F);
+			for (int k0 = O, l1 = 0; k0 < O + Q; ++k0, l1 += S) {
+				tinP[0].set(out[k0]);
+				for (int i = 1; i < P; ++i) {
+					tinP[i].set(tf[i * l1]);
+					if (!F)
+						tinP[i].conj();
+					tinP[i].mul(out[k0 + i * Q]);
 				}
-				tin0.set(out[k0]);
-				tin1.mul(out[k1]);
-				tin2.mul(out[k2]);
-				tin3.mul(out[k3]);
-				tin4.mul(out[k4]);
-				tin5.mul(out[k5]);
-				tin6.mul(out[k6]);
-				if (F)
-					fwd7(out[k0], out[k1], out[k2], out[k3], out[k4], out[k5], out[k6], tin0, tin1, tin2, tin3, tin4, tin5, tin6);
-				else
-					fwd7(out[k0], out[k6], out[k5], out[k4], out[k3], out[k2], out[k1], tin0, tin1, tin2, tin3, tin4, tin5, tin6);
+				dftP(out, k0, Q, P, F);
 			}
 		}
 	}
@@ -333,14 +242,12 @@ public class FastFourierTransform {
 			out[O].set(in[I]);
 		else if (isPowerOfFour(N))
 			radix4(out, in, O, I, N, S, F);
-		else if (N % 7 == 0)
-			radix7(out, in, O, I, N, S, F);
-		else if (N % 5 == 0)
-			radix5(out, in, O, I, N, S, F);
 		else if (N % 3 == 0)
 			radix3(out, in, O, I, N, S, F);
 		else if (N % 2 == 0)
 			radix2(out, in, O, I, N, S, F);
+		else
+			radixP(out, in, O, I, N, S, primeFactor(N), F);
 	}
 
 	void forward(Complex[] out, Complex[] in) {

@@ -50,7 +50,7 @@ public class ShortTimeFourierTransformTest {
 
 	@Test
 	public void rejectsBadArguments() {
-		for (int[] args : new int[][]{{11, 3, 11}, {420, 0, 420}, {1, 1, 1}, {420, 3, 0}, {420, 3, 211}}) {
+		for (int[] args : new int[][]{{0, 3, 1}, {420, 0, 420}, {1, 1, 1}, {420, 3, 0}, {420, 3, 211}}) {
 			try {
 				new ShortTimeFourierTransform(args[0], args[1], args[2]);
 			} catch (IllegalArgumentException ignored) {
