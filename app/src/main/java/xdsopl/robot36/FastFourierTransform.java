@@ -344,6 +344,8 @@ public class FastFourierTransform {
 	}
 
 	void forward(Complex[] out, Complex[] in) {
+		if (out == in)
+			throw new IllegalArgumentException("Input and output must be different arrays");
 		if (in.length != tf.length)
 			throw new IllegalArgumentException("Input array length (" + in.length
 				+ ") must be equal to Transform length (" + tf.length + ")");
@@ -355,6 +357,8 @@ public class FastFourierTransform {
 
 	@SuppressWarnings("unused")
 	void backward(Complex[] out, Complex[] in) {
+		if (out == in)
+			throw new IllegalArgumentException("Input and output must be different arrays");
 		if (in.length != tf.length)
 			throw new IllegalArgumentException("Input array length (" + in.length
 				+ ") must be equal to Transform length (" + tf.length + ")");
