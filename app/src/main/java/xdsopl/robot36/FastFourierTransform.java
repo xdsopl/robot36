@@ -7,6 +7,19 @@ Copyright 2025 Ahmet Inan <xdsopl@gmail.com>
 package xdsopl.robot36;
 
 public class FastFourierTransform {
+	private static final float COS_1_3 = cos(1, 3);
+	private static final float SIN_1_3 = sin(1, 3);
+	private static final float COS_1_5 = cos(1, 5);
+	private static final float SIN_1_5 = sin(1, 5);
+	private static final float COS_2_5 = cos(2, 5);
+	private static final float SIN_2_5 = sin(2, 5);
+	private static final float COS_1_7 = cos(1, 7);
+	private static final float SIN_1_7 = sin(1, 7);
+	private static final float COS_2_7 = cos(2, 7);
+	private static final float SIN_2_7 = sin(2, 7);
+	private static final float COS_3_7 = cos(3, 7);
+	private static final float SIN_3_7 = sin(3, 7);
+
 	private final Complex[] tf;
 	private final Complex tmpA, tmpB, tmpC, tmpD, tmpE, tmpF, tmpG, tmpH, tmpI, tmpJ, tmpK, tmpL, tmpM;
 	private final Complex tin0, tin1, tin2, tin3, tin4, tin5, tin6;
@@ -66,11 +79,11 @@ public class FastFourierTransform {
 		return isPowerOfTwo(n) && (n & 0x55555555) != 0;
 	}
 
-	private float cos(int n, int N) {
+	private static float cos(int n, int N) {
 		return (float) Math.cos(n * 2.0 * Math.PI / N);
 	}
 
-	private float sin(int n, int N) {
+	private static float sin(int n, int N) {
 		return (float) Math.sin(n * 2.0 * Math.PI / N);
 	}
 
@@ -100,8 +113,8 @@ public class FastFourierTransform {
 	private void fwd3(Complex out0, Complex out1, Complex out2, Complex in0, Complex in1, Complex in2) {
 		tmpA.set(in1).add(in2);
 		tmpB.set(in1.imag - in2.imag, in2.real - in1.real);
-		tmpC.set(tmpA).mul(cos(1, 3));
-		tmpD.set(tmpB).mul(sin(1, 3));
+		tmpC.set(tmpA).mul(COS_1_3);
+		tmpD.set(tmpB).mul(SIN_1_3);
 		out0.set(in0).add(tmpA);
 		out1.set(in0).add(tmpC).add(tmpD);
 		out2.set(in0).add(tmpC).sub(tmpD);
@@ -193,10 +206,10 @@ public class FastFourierTransform {
 		tmpB.set(in2).add(in3);
 		tmpC.set(in1.imag - in4.imag, in4.real - in1.real);
 		tmpD.set(in2.imag - in3.imag, in3.real - in2.real);
-		tmpF.set(tmpA).mul(cos(1, 5)).add(tmpE.set(tmpB).mul(cos(2, 5)));
-		tmpG.set(tmpC).mul(sin(1, 5)).add(tmpE.set(tmpD).mul(sin(2, 5)));
-		tmpH.set(tmpA).mul(cos(2, 5)).add(tmpE.set(tmpB).mul(cos(1, 5)));
-		tmpI.set(tmpC).mul(sin(2, 5)).sub(tmpE.set(tmpD).mul(sin(1, 5)));
+		tmpF.set(tmpA).mul(COS_1_5).add(tmpE.set(tmpB).mul(COS_2_5));
+		tmpG.set(tmpC).mul(SIN_1_5).add(tmpE.set(tmpD).mul(SIN_2_5));
+		tmpH.set(tmpA).mul(COS_2_5).add(tmpE.set(tmpB).mul(COS_1_5));
+		tmpI.set(tmpC).mul(SIN_2_5).sub(tmpE.set(tmpD).mul(SIN_1_5));
 		out0.set(in0).add(tmpA).add(tmpB);
 		out1.set(in0).add(tmpF).add(tmpG);
 		out2.set(in0).add(tmpH).add(tmpI);
@@ -252,12 +265,12 @@ public class FastFourierTransform {
 		tmpD.set(in1.imag - in6.imag, in6.real - in1.real);
 		tmpE.set(in2.imag - in5.imag, in5.real - in2.real);
 		tmpF.set(in3.imag - in4.imag, in4.real - in3.real);
-		tmpH.set(tmpA).mul(cos(1, 7)).add(tmpG.set(tmpB).mul(cos(2, 7))).add(tmpG.set(tmpC).mul(cos(3, 7)));
-		tmpI.set(tmpD).mul(sin(1, 7)).add(tmpG.set(tmpE).mul(sin(2, 7))).add(tmpG.set(tmpF).mul(sin(3, 7)));
-		tmpJ.set(tmpA).mul(cos(2, 7)).add(tmpG.set(tmpB).mul(cos(3, 7))).add(tmpG.set(tmpC).mul(cos(1, 7)));
-		tmpK.set(tmpD).mul(sin(2, 7)).sub(tmpG.set(tmpE).mul(sin(3, 7))).sub(tmpG.set(tmpF).mul(sin(1, 7)));
-		tmpL.set(tmpA).mul(cos(3, 7)).add(tmpG.set(tmpB).mul(cos(1, 7))).add(tmpG.set(tmpC).mul(cos(2, 7)));
-		tmpM.set(tmpD).mul(sin(3, 7)).sub(tmpG.set(tmpE).mul(sin(1, 7))).add(tmpG.set(tmpF).mul(sin(2, 7)));
+		tmpH.set(tmpA).mul(COS_1_7).add(tmpG.set(tmpB).mul(COS_2_7)).add(tmpG.set(tmpC).mul(COS_3_7));
+		tmpI.set(tmpD).mul(SIN_1_7).add(tmpG.set(tmpE).mul(SIN_2_7)).add(tmpG.set(tmpF).mul(SIN_3_7));
+		tmpJ.set(tmpA).mul(COS_2_7).add(tmpG.set(tmpB).mul(COS_3_7)).add(tmpG.set(tmpC).mul(COS_1_7));
+		tmpK.set(tmpD).mul(SIN_2_7).sub(tmpG.set(tmpE).mul(SIN_3_7)).sub(tmpG.set(tmpF).mul(SIN_1_7));
+		tmpL.set(tmpA).mul(COS_3_7).add(tmpG.set(tmpB).mul(COS_1_7)).add(tmpG.set(tmpC).mul(COS_2_7));
+		tmpM.set(tmpD).mul(SIN_3_7).sub(tmpG.set(tmpE).mul(SIN_1_7)).add(tmpG.set(tmpF).mul(SIN_2_7));
 		out0.set(in0).add(tmpA).add(tmpB).add(tmpC);
 		out1.set(in0).add(tmpH).add(tmpI);
 		out2.set(in0).add(tmpJ).add(tmpK);
